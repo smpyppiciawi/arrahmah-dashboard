@@ -77,15 +77,19 @@ export default function PendaftarDetailDialog({ data, open, onOpenChange, canMan
             <Baris label="Agama" value={data.religion} />
             <Baris label="Alamat" value={alamat} />
             <Baris label="Wilayah" value={wilayah} />
-            <Baris label="Sekolah Asal" value={data.previous_school} />
           </Blok>
 
           <Blok icon={Users} title="Orang Tua / Wali">
-            <Baris label="Nama Ayah" value={[data.father_name, data.father_job].filter(Boolean).join(' · ')} />
-            <Baris label="HP Ayah" value={data.father_phone} />
-            <Baris label="Nama Ibu" value={[data.mother_name, data.mother_job].filter(Boolean).join(' · ')} />
-            <Baris label="HP Ibu" value={data.mother_phone} />
-            <Baris label="Wali" value={[data.guardian_name, data.guardian_phone].filter(Boolean).join(' · ')} />
+            <Baris label="Ayah" value={[data.father_name, data.father_job, data.father_phone].filter(Boolean).join(' · ')} />
+            <Baris label="Ibu" value={[data.mother_name, data.mother_job, data.mother_phone].filter(Boolean).join(' · ')} />
+            <Baris label="Wali" value={[data.guardian_name, data.guardian_job, data.guardian_phone].filter(Boolean).join(' · ')} />
+          </Blok>
+
+          <Blok icon={School} title="Riwayat Pendidikan">
+            <Baris label="Sekolah Asal" value={[data.previous_school, data.previous_school_type].filter(Boolean).join(' · ')} />
+            <Baris label="Alamat Sekolah" value={data.previous_school_address} />
+            <Baris label="NPSN" value={data.previous_school_npsn} />
+            <Baris label="Tahun Lulus" value={data.previous_school_year} />
           </Blok>
 
           <Blok icon={School} title="Pendaftaran">

@@ -1,0 +1,121 @@
+{
+  "name": "Wilayah",
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "string",
+      "enum": [
+        "Provinsi",
+        "Kota/Kabupaten",
+        "Kecamatan",
+        "Kelurahan/Desa"
+      ],
+      "description": "Tingkat wilayah"
+    },
+    "kode": {
+      "type": "string",
+      "description": "Kode wilayah (kode Kemendagri atau kode manual M-<timestamp>)"
+    },
+    "nama": {
+      "type": "string",
+      "description": "Nama wilayah"
+    },
+    "parent_kode": {
+      "type": "string",
+      "description": "Kode wilayah induk. ROOT untuk provinsi"
+    },
+    "kodepos": {
+      "type": "string",
+      "description": "Kode pos (diisi untuk kelurahan/desa)"
+    },
+    "sumber": {
+      "type": "string",
+      "enum": [
+        "Manual",
+        "Sistem"
+      ],
+      "default": "Manual",
+      "description": "Manual = ditambahkan pengguna karena belum ada di daftar"
+    }
+  },
+  "required": [
+    "level",
+    "kode",
+    "nama",
+    "parent_kode"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

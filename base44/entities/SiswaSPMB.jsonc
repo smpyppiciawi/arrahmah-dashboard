@@ -68,6 +68,22 @@
     "postal_code": {
       "type": "string"
     },
+    "province_code": {
+      "type": "string",
+      "description": "Kode wilayah provinsi (Kemendagri) \u2014 dipakai untuk dropdown bertingkat"
+    },
+    "city_code": {
+      "type": "string",
+      "description": "Kode wilayah kota/kabupaten (Kemendagri)"
+    },
+    "district_code": {
+      "type": "string",
+      "description": "Kode wilayah kecamatan (Kemendagri)"
+    },
+    "village_code": {
+      "type": "string",
+      "description": "Kode wilayah kelurahan/desa (Kemendagri)"
+    },
     "registration_officer": {
       "type": "string",
       "description": "Nama petugas pendaftaran yang menerima berkas"
@@ -139,30 +155,106 @@
     "father_name": {
       "type": "string"
     },
-    "father_phone": {
+    "father_nik": {
+      "type": "string",
+      "description": "NIK ayah (16 digit)"
+    },
+    "father_birth_place": {
       "type": "string"
     },
+    "father_birth_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "father_education": {
+      "type": "string",
+      "description": "Pendidikan terakhir ayah"
+    },
     "father_job": {
+      "type": "string"
+    },
+    "father_income": {
+      "type": "string",
+      "description": "Rentang penghasilan ayah"
+    },
+    "father_phone": {
       "type": "string"
     },
     "mother_name": {
       "type": "string"
     },
-    "mother_phone": {
+    "mother_nik": {
+      "type": "string",
+      "description": "NIK ibu (16 digit)"
+    },
+    "mother_birth_place": {
       "type": "string"
+    },
+    "mother_birth_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "mother_education": {
+      "type": "string",
+      "description": "Pendidikan terakhir ibu"
     },
     "mother_job": {
       "type": "string"
     },
+    "mother_income": {
+      "type": "string",
+      "description": "Rentang penghasilan ibu"
+    },
+    "mother_phone": {
+      "type": "string"
+    },
     "guardian_name": {
       "type": "string"
+    },
+    "guardian_nik": {
+      "type": "string",
+      "description": "NIK wali (16 digit)"
+    },
+    "guardian_birth_place": {
+      "type": "string"
+    },
+    "guardian_birth_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "guardian_education": {
+      "type": "string",
+      "description": "Pendidikan terakhir wali"
+    },
+    "guardian_job": {
+      "type": "string"
+    },
+    "guardian_income": {
+      "type": "string",
+      "description": "Rentang penghasilan wali"
     },
     "guardian_phone": {
       "type": "string"
     },
     "previous_school": {
       "type": "string",
-      "description": "Sekolah asal"
+      "description": "Nama sekolah asal"
+    },
+    "previous_school_type": {
+      "type": "string",
+      "description": "Jenis sekolah asal (SD/MI, SMP/MTs, dst)"
+    },
+    "previous_school_address": {
+      "type": "string",
+      "description": "Alamat sekolah asal"
+    },
+    "previous_school_npsn": {
+      "type": "string",
+      "description": "NPSN sekolah asal (8 digit)"
+    },
+    "previous_school_year": {
+      "type": "string",
+      "description": "Tahun lulus sekolah asal"
     },
     "photo_url": {
       "type": "string",

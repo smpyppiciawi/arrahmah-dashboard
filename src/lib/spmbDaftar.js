@@ -11,6 +11,47 @@ export const DOC_FIELDS = [
   { key: 'doc_kip', label: 'KIP (jika ada)' },
 ];
 
+export const PENDIDIKAN = [
+  'Tidak/Belum Sekolah',
+  'SD/Sederajat',
+  'SMP/Sederajat',
+  'SMA/SMK/Sederajat',
+  'D1-D3',
+  'D4/S1',
+  'S2',
+  'S3',
+];
+
+export const PEKERJAAN = [
+  'Tidak Bekerja',
+  'Ibu Rumah Tangga',
+  'Petani/Pekebun',
+  'Nelayan',
+  'Buruh',
+  'Pedagang',
+  'Wiraswasta',
+  'Karyawan Swasta',
+  'PNS/ASN',
+  'TNI/Polri',
+  'Guru/Dosen',
+  'Tenaga Kesehatan',
+  'Pensiunan',
+  'Lainnya',
+];
+
+export const PENGHASILAN = [
+  'Tidak Berpenghasilan',
+  '< Rp 1.000.000',
+  'Rp 1.000.000 - Rp 2.000.000',
+  'Rp 2.000.000 - Rp 3.000.000',
+  'Rp 3.000.000 - Rp 5.000.000',
+  'Rp 5.000.000 - Rp 7.500.000',
+  'Rp 7.500.000 - Rp 10.000.000',
+  '> Rp 10.000.000',
+];
+
+export const JENIS_SEKOLAH = ['SD/MI', 'SMP/MTs', 'SMA/SMK/MA', 'Lainnya'];
+
 export const JENIS_PEMBIAYAAN = [
   'Biaya Pendaftaran',
   'Daftar Ulang',

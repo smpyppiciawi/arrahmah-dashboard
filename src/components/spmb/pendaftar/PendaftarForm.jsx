@@ -3,12 +3,15 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Save, Check, ArrowLeft, Calendar, User, Users, FileCheck, CheckSquare } from 'lucide-react';
+import { Loader2, Save, Check, ArrowLeft, Calendar, User, Users, FileCheck, CheckSquare, GraduationCap } from 'lucide-react';
 import { DOC_FIELDS, buatNomorPendaftaran, gelombangBerlaku } from '@/lib/spmbDaftar';
+import { SectionCard, Field } from './formBits';
+import WilayahFields from './WilayahFields';
+import OrangTuaTabs from './OrangTuaTabs';
+import RiwayatPendidikanFields from './RiwayatPendidikanFields';
 
 const STATUS = [
   { v: 'pending', l: 'Pending' },
@@ -21,41 +24,18 @@ const STATUS = [
 const emptyForm = () => ({
   nama: '', nickname: '', gender: '', nisn: '', nik: '', birth_place: '', birth_date: '',
   religion: 'Islam', address: '', rt: '', rw: '', village: '', district: '', city: '', province: '', postal_code: '',
-  previous_school: '', registration_officer: '', registration_date: new Date().toISOString().slice(0, 10),
+  province_code: '', city_code: '', district_code: '', village_code: '',
+  previous_school: '', previous_school_type: '', previous_school_address: '', previous_school_npsn: '', previous_school_year: '',
+  registration_officer: '', registration_date: new Date().toISOString().slice(0, 10),
   status: 'pending', gelombang_id: '', wave: '', biaya_tertagih: 0,
-  father_name: '', father_phone: '', father_job: '', mother_name: '', mother_phone: '', mother_job: '',
-  guardian_name: '', guardian_phone: '',
+  father_name: '', father_nik: '', father_birth_place: '', father_birth_date: '', father_education: '',
+  father_job: '', father_income: '', father_phone: '',
+  mother_name: '', mother_nik: '', mother_birth_place: '', mother_birth_date: '', mother_education: '',
+  mother_job: '', mother_income: '', mother_phone: '',
+  guardian_name: '', guardian_nik: '', guardian_birth_place: '', guardian_birth_date: '', guardian_education: '',
+  guardian_job: '', guardian_income: '', guardian_phone: '',
   ...Object.fromEntries(DOC_FIELDS.map((d) => [d.key, false])),
 });
-
-function SectionCard({ icon: Icon, title, tone = 'navy', right, children }) {
-  const head = tone === 'gold'
-    ? 'bg-[#c4a339] text-[#1e3a5f]'
-    : 'bg-[#1e3a5f] text-white';
-  return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <header className={`flex items-center gap-2 px-4 py-3 ${head}`}>
-        {Icon && <Icon className="h-4 w-4 shrink-0" />}
-        <h3 className="flex-1 text-sm font-bold tracking-wide">{title}</h3>
-        {right}
-      </header>
-      <div className="space-y-4 p-4 sm:p-5">{children}</div>
-    </section>
-  );
-}
-
-function Field({ label, required, hint, error, children }) {
-  return (
-    <div className="space-y-1">
-      <Label className="text-xs font-medium text-slate-600">
-        {label}{required && <span className="text-rose-500"> *</span>}
-      </Label>
-      {children}
-      {hint && !error && <p className="text-[11px] text-slate-400">{hint}</p>}
-      {error && <p className="text-[11px] text-rose-500">{error}</p>}
-    </div>
-  );
-}
 
 export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onSaved, onClose }) {
   const { toast } = useToast();
@@ -240,40 +220,28 @@ export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onS
                   <SelectContent>{['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'].map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
                 </Select>
               </Field>
-              <Field label="Sekolah Asal">
-                <Input value={form.previous_school} onChange={(e) => set('previous_school', e.target.value)} className="bg-white" />
-              </Field>
             </div>
 
             <div className="border-t border-slate-100 pt-4">
               <Field label="Alamat Lengkap">
                 <Textarea rows={2} value={form.address} onChange={(e) => set('address', e.target.value)} placeholder="Alamat lengkap tempat tinggal" className="bg-white" />
               </Field>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:max-w-xs">
                 <Field label="RT"><Input value={form.rt} onChange={(e) => set('rt', e.target.value)} className="bg-white" /></Field>
                 <Field label="RW"><Input value={form.rw} onChange={(e) => set('rw', e.target.value)} className="bg-white" /></Field>
-                <Field label="Kelurahan"><Input value={form.village} onChange={(e) => set('village', e.target.value)} className="bg-white" /></Field>
-                <Field label="Kecamatan"><Input value={form.district} onChange={(e) => set('district', e.target.value)} className="bg-white" /></Field>
-                <Field label="Kota/Kabupaten"><Input value={form.city} onChange={(e) => set('city', e.target.value)} className="bg-white" /></Field>
-                <Field label="Provinsi"><Input value={form.province} onChange={(e) => set('province', e.target.value)} className="bg-white" /></Field>
-                <Field label="Kode Pos"><Input value={form.postal_code} onChange={(e) => set('postal_code', e.target.value)} className="bg-white" /></Field>
+              </div>
+              <div className="mt-3">
+                <WilayahFields value={form} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
               </div>
             </div>
           </SectionCard>
 
           <SectionCard icon={Users} title="Data Orang Tua / Wali">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Nama Ayah"><Input value={form.father_name} onChange={(e) => set('father_name', e.target.value)} className="bg-white" /></Field>
-              <Field label="No. HP Ayah"><Input value={form.father_phone} onChange={(e) => set('father_phone', e.target.value)} className="bg-white" /></Field>
-              <Field label="Pekerjaan Ayah"><Input value={form.father_job} onChange={(e) => set('father_job', e.target.value)} className="bg-white" /></Field>
-              <div className="hidden sm:block" />
-              <Field label="Nama Ibu"><Input value={form.mother_name} onChange={(e) => set('mother_name', e.target.value)} className="bg-white" /></Field>
-              <Field label="No. HP Ibu"><Input value={form.mother_phone} onChange={(e) => set('mother_phone', e.target.value)} className="bg-white" /></Field>
-              <Field label="Pekerjaan Ibu"><Input value={form.mother_job} onChange={(e) => set('mother_job', e.target.value)} className="bg-white" /></Field>
-              <div className="hidden sm:block" />
-              <Field label="Nama Wali"><Input value={form.guardian_name} onChange={(e) => set('guardian_name', e.target.value)} className="bg-white" /></Field>
-              <Field label="No. HP Wali"><Input value={form.guardian_phone} onChange={(e) => set('guardian_phone', e.target.value)} className="bg-white" /></Field>
-            </div>
+            <OrangTuaTabs form={form} set={set} />
+          </SectionCard>
+
+          <SectionCard icon={GraduationCap} title="Riwayat Pendidikan">
+            <RiwayatPendidikanFields form={form} set={set} />
           </SectionCard>
         </div>
 

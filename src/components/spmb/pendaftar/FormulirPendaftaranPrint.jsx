@@ -76,27 +76,34 @@ export default function FormulirPendaftaranPrint({ d }) {
       <Row label="Kelurahan / Kecamatan" value={wilayah} />
 
       <SectionTitle>B. DATA ORANG TUA / WALI</SectionTitle>
-      <div style={{ display: 'flex', gap: '16px' }}>
-        <div style={{ flex: 1 }}>
-          <p style={{ margin: '0 0 2px', fontSize: '10px', fontWeight: 700 }}>AYAH</p>
-          <Row label="Nama" value={d.father_name} />
-          <Row label="Pekerjaan" value={d.father_job} />
-          <Row label="No. HP" value={d.father_phone} />
-        </div>
-        <div style={{ flex: 1 }}>
-          <p style={{ margin: '0 0 2px', fontSize: '10px', fontWeight: 700 }}>IBU</p>
-          <Row label="Nama" value={d.mother_name} />
-          <Row label="Pekerjaan" value={d.mother_job} />
-          <Row label="No. HP" value={d.mother_phone} />
-        </div>
-      </div>
-      <div style={{ marginTop: '6px' }}>
-        <Row label="Nama Wali" value={d.guardian_name} />
-        <Row label="No. HP Wali" value={d.guardian_phone} />
+      <div style={{ display: 'flex', gap: '12px' }}>
+        {[
+          { judul: 'AYAH', p: 'father' },
+          { judul: 'IBU', p: 'mother' },
+          { judul: 'WALI', p: 'guardian' },
+        ].map((o) => (
+          <div key={o.p} style={{ flex: 1 }}>
+            <p style={{ margin: '0 0 2px', fontSize: '10px', fontWeight: 700 }}>{o.judul}</p>
+            <Row label="Nama" value={d[`${o.p}_name`]} />
+            <Row label="NIK" value={d[`${o.p}_nik`]} />
+            <Row
+              label="Ttl"
+              value={[d[`${o.p}_birth_place`], tanggalIndonesia(d[`${o.p}_birth_date`])].filter(Boolean).join(', ')}
+            />
+            <Row label="Pendidikan" value={d[`${o.p}_education`]} />
+            <Row label="Pekerjaan" value={d[`${o.p}_job`]} />
+            <Row label="Penghasilan" value={d[`${o.p}_income`]} />
+            <Row label="No. HP" value={d[`${o.p}_phone`]} />
+          </div>
+        ))}
       </div>
 
-      <SectionTitle>C. ASAL SEKOLAH</SectionTitle>
-      <Row label="Sekolah Asal" value={d.previous_school} />
+      <SectionTitle>C. RIWAYAT PENDIDIKAN</SectionTitle>
+      <Row label="Nama Sekolah Asal" value={d.previous_school} />
+      <Row label="Jenis Sekolah" value={d.previous_school_type} />
+      <Row label="Alamat Sekolah" value={d.previous_school_address} />
+      <Row label="NPSN" value={d.previous_school_npsn} />
+      <Row label="Tahun Lulus" value={d.previous_school_year} />
       <Row label="Petugas Pendaftaran" value={d.registration_officer} />
 
       <SectionTitle>D. KELENGKAPAN BERKAS</SectionTitle>
