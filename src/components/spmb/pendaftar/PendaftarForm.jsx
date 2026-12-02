@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Save, Check, ArrowLeft, Calendar, User, Users, FileCheck, CheckSquare, GraduationCap } from 'lucide-react';
-import { DOC_FIELDS, buatNomorPendaftaran, gelombangBerlaku, KEWARGANEGARAAN, YA_TIDAK } from '@/lib/spmbDaftar';
+import { DOC_FIELDS, nomorPendaftaranBerikutnya, gelombangBerlaku, KEWARGANEGARAAN, YA_TIDAK } from '@/lib/spmbDaftar';
 import { SectionCard, Field } from './formBits';
 import WilayahFields from './WilayahFields';
 import OrangTuaTabs from './OrangTuaTabs';
@@ -60,7 +60,7 @@ const emptyForm = () => ({
   ...Object.fromEntries(DOC_FIELDS.map((d) => [d.key, false])),
 });
 
-export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onSaved, onClose }) {
+export default function PendaftarForm({ initial, gelombangList, pendaftarList = [], tahunAjaran, onSaved, onClose }) {
   const { toast } = useToast();
   const [form, setForm] = useState(emptyForm());
   const [busy, setBusy] = useState(false);
@@ -116,10 +116,9 @@ export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onS
         await base44.entities.SiswaSPMB.update(initial.id, payload);
         toast({ title: 'Pendaftar diperbarui', description: form.nama });
       } else {
-        const urut = (await base44.entities.SiswaSPMB.count()) + 1;
         await base44.entities.SiswaSPMB.create({
           ...payload,
-          reg_number: buatNomorPendaftaran(urut),
+          reg_number: nomorPendaftaranBerikutnya(pendaftarList),
           tahun_ajaran: form.tahun_ajaran || tahunAjaran || '',
           total_dibayar: 0,
           pembayaran: [],

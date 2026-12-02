@@ -72,12 +72,23 @@ export const JENIS_PEMBIAYAAN = [
   'Lainnya',
 ];
 
-// Nomor pendaftaran otomatis: P<YY><MM>-<urut>
+// Nomor pendaftaran otomatis: P272807-<urut 3 digit> (001, 002, ...)
+export const PREFIX_NOMOR_PENDAFTARAN = 'P272807';
+
 export function buatNomorPendaftaran(urut) {
-  const d = new Date();
-  const yy = String(d.getFullYear()).slice(2);
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  return `P${yy}${mm}-${String(urut).padStart(3, '0')}`;
+  return `${PREFIX_NOMOR_PENDAFTARAN}-${String(urut).padStart(3, '0')}`;
+}
+
+// Nomor pendaftaran berikutnya berdasarkan urut tertinggi yang sudah ada
+export function nomorPendaftaranBerikutnya(list) {
+  const prefix = `${PREFIX_NOMOR_PENDAFTARAN}-`;
+  const maks = (list || []).reduce((m, d) => {
+    const reg = String(d?.reg_number || '');
+    if (!reg.startsWith(prefix)) return m;
+    const n = parseInt(reg.slice(prefix.length), 10);
+    return Number.isFinite(n) && n > m ? n : m;
+  }, 0);
+  return buatNomorPendaftaran(maks + 1);
 }
 
 // Gelombang yang berlaku pada tanggal tertentu

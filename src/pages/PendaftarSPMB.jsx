@@ -119,6 +119,7 @@ function PendaftarPage() {
         <PendaftarForm
           initial={editing}
           gelombangList={gelombangList}
+          pendaftarList={list}
           tahunAjaran={taAktif}
           onSaved={() => qc.invalidateQueries({ queryKey: ['SiswaSPMB'] })}
           onClose={tutupForm}
