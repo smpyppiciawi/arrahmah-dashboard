@@ -94,6 +94,13 @@ function PendaftarPage() {
   const bukaEdit = (d) => { setSelected(null); setEditing(d); setView('form'); };
   const tutupForm = () => { setEditing(null); setView('list'); };
 
+  // Tahun Pelajaran cetak mengikuti gelombang pendaftar, lalu tahun tersimpan, lalu tahun aktif
+  const bukaCetak = (row, jenis) => {
+    const g = gelombangList.find((x) => x.id === row?.gelombang_id);
+    const tahun = g?.tahun_ajaran || row?.tahun_ajaran || taAktif || '';
+    setCetak({ data: { ...row, tahun_ajaran: tahun }, jenis });
+  };
+
   const hapusPendaftar = async () => {
     if (!hapus) return;
     try {
@@ -195,7 +202,7 @@ function PendaftarPage() {
               onOpen={setSelected}
               onEdit={bukaEdit}
               onHapus={setHapus}
-              onCetak={(row, jenis) => setCetak({ data: row, jenis })}
+              onCetak={bukaCetak}
             />
           ))}
         </div>
@@ -207,7 +214,7 @@ function PendaftarPage() {
         onOpenChange={(o) => !o && setSelected(null)}
         canManage={canManage}
         onEdit={bukaEdit}
-        onCetak={(row, jenis) => setCetak({ data: row, jenis })}
+        onCetak={bukaCetak}
         onSaved={() => qc.invalidateQueries({ queryKey: ['SiswaSPMB'] })}
       />
 
