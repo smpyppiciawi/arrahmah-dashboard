@@ -156,7 +156,17 @@
     },
     "interview_status": {
       "type": "string",
-      "description": "Status wawancara (belum/lulus/tidak_lulus)"
+      "description": "Status hasil wawancara (belum/selesai/lulus/tidak_lulus)"
+    },
+    "interview_state": {
+      "type": "string",
+      "enum": [
+        "belum",
+        "proses",
+        "selesai"
+      ],
+      "default": "belum",
+      "description": "Status pengerjaan wawancara: belum = belum dimulai, proses = sedang diisi pewawancara, selesai = sudah diselesaikan"
     },
     "interview_date": {
       "type": "string",
@@ -164,11 +174,27 @@
     },
     "interview_officer": {
       "type": "string",
-      "description": "Petugas penguji wawancara"
+      "description": "Petugas penguji wawancara (akun pegawai yang mengisi)"
     },
     "interview_notes": {
       "type": "string",
       "description": "Catatan hasil wawancara"
+    },
+    "interview_lock_by_id": {
+      "type": "string",
+      "description": "ID akun pegawai pemegang sesi wawancara \u2014 mencegah isian tertimpa pewawancara lain"
+    },
+    "interview_lock_nama": {
+      "type": "string",
+      "description": "Nama pewawancara pemegang sesi wawancara"
+    },
+    "interview_lock_at": {
+      "type": "string",
+      "description": "Timestamp ISO heartbeat terakhir pemegang sesi wawancara"
+    },
+    "interview_finished_at": {
+      "type": "string",
+      "description": "Timestamp ISO saat wawancara dinyatakan selesai"
     },
     "interview_answers": {
       "type": "array",

@@ -1,49 +1,69 @@
 // Kuesioner wawancara SPMB — pertanyaan, kelompok, dan pemetaan ke interview_answers.
 // Disimpan sebagai array interview_answers: [{ no: 'q1', jawaban: '...' }]
 
+const ORANG_TUA = ['Orang Tua Kandung', 'Orang Tua Sambung', 'Kakek/Nenek/Kerabat Dekat', 'Orang Tua Asuh/Angkat'];
+const YA_TIDAK_KADANG = ['Ya', 'Tidak', 'Kadang-kadang'];
+
 export const WAWANCARA_QUESTIONS = {
-  q25: { label: 'Tinggal dengan siapa?', type: 'text' },
-  q26: { label: 'Pengasuh utama siswa?', type: 'text' },
-  q1: { label: 'Melalui siapa dan dari mana orangtua/wali mengetahui sekolah kami?', type: 'text' },
-  q2: { label: 'Apa alasan utama memilih sekolah ini?', type: 'text' },
-  q10: { label: 'Apakah siswa memiliki prestasi akademik/non akademik?', type: 'text' },
-  q3: { label: 'Apakah Bapak/Ibu dapat membaca Al-Quran?', type: 'text' },
-  q6: { label: 'Apakah siswa mengaji di rumah?', type: 'text' },
-  q7: { label: 'Bagaimana kebiasaan siswa dalam belajar di rumah?', type: 'text' },
-  q8: { label: 'Mata pelajaran yang disukai siswa', type: 'text' },
-  q9: { label: 'Mata pelajaran yang tidak disukai siswa', type: 'text' },
-  q27: { label: 'Riwayat penyakit?', type: 'text' },
-  q27_detail: { label: 'Detail riwayat penyakit', type: 'text' },
-  q11: { label: 'Apakah siswa memiliki alergi?', type: 'text' },
-  q11_detail: { label: 'Detail alergi', type: 'text' },
-  q12: { label: 'Keinginan siswa apakah selalu dipenuhi?', type: 'text' },
-  q13: { label: 'Reaksi anak jika tidak dituruti keinginannya?', type: 'text' },
-  q14: { label: 'Tingkat kemandirian siswa dalam aktivitas harian?', type: 'text' },
-  q15: { label: 'Sikap siswa bertemu orang/lingkungan baru?', type: 'text' },
-  q16: { label: 'Uang saku/jajan siswa dalam sehari?', type: 'text' },
-  q17: { label: 'Apakah siswa memiliki HP pribadi?', type: 'text' },
-  q18: { label: 'Seberapa sering HP siswa diperiksa orangtua?', type: 'text' },
-  q19: { label: 'Orangtua memantau pergaulan siswa di rumah & luar sekolah?', type: 'text' },
-  q20: { label: 'Orangtua memiliki batasan waktu bermain?', type: 'text' },
-  q4: { label: 'Apakah Bapak/Ibu merokok?', type: 'text' },
-  q5: { label: 'Apakah siswa merokok/vape diketahui orangtua?', type: 'text' },
-  q21: { label: 'Orangtua mengizinkan siswa ikuti kegiatan keagamaan?', type: 'bool' },
+  q25: { label: 'Tinggal dengan siapa?', type: 'choice', options: ORANG_TUA },
+  q26: { label: 'Pengasuh utama siswa?', type: 'choice', options: ORANG_TUA },
+  q1: { label: 'Melalui siapa dan dari mana orangtua/wali mengetahui sekolah kami?', type: 'textarea', placeholder: 'Contoh: Dari tetangga, brosur, media sosial...' },
+  q2: { label: 'Apa alasan utama memilih sekolah ini?', type: 'textarea', placeholder: 'Jelaskan alasan memilih sekolah ini...' },
+  q10: { label: 'Apakah siswa memiliki prestasi akademik/non akademik?', type: 'textarea', placeholder: 'Contoh: Juara kelas, lomba sains, dsb...' },
+  q3: { label: 'Apakah Bapak/Ibu dapat membaca Al-Quran?', type: 'choice', options: YA_TIDAK_KADANG },
+  q6: { label: 'Apakah siswa mengaji di rumah?', type: 'choice', options: YA_TIDAK_KADANG },
+  q7: { label: 'Bagaimana kebiasaan siswa dalam belajar di rumah?', type: 'textarea', placeholder: 'Contoh: Belajar rutin, perlu diingatkan, dsb...' },
+  q8: { label: 'Mata pelajaran yang disukai siswa', type: 'text', placeholder: 'Contoh: Matematika, IPA...' },
+  q9: { label: 'Mata pelajaran yang tidak disukai siswa', type: 'text', placeholder: 'Contoh: Bahasa Inggris...' },
+  q27: { label: 'Riwayat penyakit siswa?', type: 'choice', options: ['Tidak', 'Ada'] },
+  q27_detail: { label: 'Sebutkan riwayat penyakit siswa', type: 'text', placeholder: 'Contoh: Asma, maag...', showIf: { no: 'q27', value: 'Ada' } },
+  q11: { label: 'Apakah siswa memiliki alergi?', type: 'choice', options: ['Tidak ada', 'Ada'] },
+  q11_detail: { label: 'Sebutkan alergi siswa', type: 'text', placeholder: 'Contoh: Seafood, debu...', showIf: { no: 'q11', value: 'Ada' } },
+  q12: { label: 'Keinginan siswa apakah selalu dipenuhi?', type: 'choice', options: ['Selalu dipenuhi', 'Kadang dipenuhi', 'Jarang dipenuhi', 'Tidak dipenuhi'] },
+  q13: { label: 'Reaksi anak jika tidak dituruti keinginannya?', type: 'textarea', placeholder: 'Contoh: Diam, menangis, marah, menerima...' },
+  q14: { label: 'Tingkat kemandirian siswa dalam aktivitas harian?', type: 'textarea', placeholder: 'Contoh: Mandiri, perlu bantuan, dsb...' },
+  q15: { label: 'Sikap siswa bertemu orang/lingkungan baru?', type: 'textarea', placeholder: 'Contoh: Mudah bergaul, pemalu, dsb...' },
+  q16: { label: 'Uang saku/jajan siswa dalam sehari?', type: 'text', placeholder: 'Contoh: Rp 10.000 / Rp 20.000...' },
+  q17: { label: 'Apakah siswa memiliki HP pribadi?', type: 'choice', options: ['Ya', 'Tidak'] },
+  q18: { label: 'Seberapa sering HP siswa diperiksa orangtua?', type: 'choice', options: ['Setiap hari', 'Seminggu sekali', 'Jarang', 'Tidak pernah'] },
+  q19: { label: 'Orangtua memantau pergaulan siswa di rumah & luar sekolah?', type: 'choice', options: YA_TIDAK_KADANG },
+  q20: { label: 'Orangtua memiliki batasan waktu bermain?', type: 'choice', options: YA_TIDAK_KADANG },
+  q4: { label: 'Apakah Bapak/Ibu merokok?', type: 'choice', options: ['Ya', 'Tidak'] },
+  q5: { label: 'Apakah siswa merokok/vape diketahui orangtua?', type: 'choice', options: ['Ya', 'Tidak'] },
+  q21: { label: 'Orangtua mengizinkan siswa ikuti kegiatan keagamaan (Duha, Tahajud, Bukber, Sahur, Giat Sosial)?', type: 'bool' },
   q22: { label: 'Orangtua bersedia siswa mengikuti tata tertib sekolah?', type: 'bool' },
-  q23: { label: 'Orangtua bersedia memenuhi panggilan sekolah?', type: 'bool' },
-  q24: { label: 'Orangtua menerima jika siswa mendapat improvement/point?', type: 'bool' },
+  q23: { label: 'Orangtua bersedia memenuhi panggilan sekolah jika ada masalah?', type: 'bool' },
+  q24: { label: 'Orangtua menerima jika siswa mendapat improvement/point perbaikan sikap?', type: 'bool' },
 };
 
 export const WAWANCARA_SECTIONS = [
-  { title: 'Latar Belakang', fields: ['q25', 'q26', 'q1', 'q2', 'q10'] },
-  { title: 'Kebiasaan & Agama', fields: ['q3', 'q6', 'q7', 'q8', 'q9', 'q27', 'q27_detail', 'q11', 'q11_detail'] },
-  { title: 'Perilaku & Gawai', fields: ['q12', 'q13', 'q14', 'q15', 'q16', 'q17', 'q18', 'q19', 'q20'] },
-  { title: 'Komitmen', fields: ['q4', 'q5', 'q21', 'q22', 'q23', 'q24'] },
+  { key: 'latar', title: 'Latar Belakang', icon: 'clipboard', fields: ['q25', 'q26', 'q1', 'q2', 'q10'] },
+  { key: 'kebiasaan', title: 'Kebiasaan & Agama', icon: 'users', fields: ['q3', 'q6', 'q7', 'q8', 'q9', 'q27', 'q27_detail', 'q11', 'q11_detail'] },
+  { key: 'perilaku', title: 'Perilaku & Gawai', icon: 'smartphone', fields: ['q12', 'q13', 'q14', 'q15', 'q16', 'q17', 'q18', 'q19', 'q20'] },
+  { key: 'komitmen', title: 'Komitmen', icon: 'heart', fields: ['q4', 'q5', 'q21', 'q22', 'q23', 'q24'] },
 ];
 
 export const WAWANCARA_BOOL = ['q21', 'q22', 'q23', 'q24'];
 
 // Semua kode pertanyaan berurutan (untuk ekspor/detail)
 export const WAWANCARA_ORDER = WAWANCARA_SECTIONS.flatMap((s) => s.fields);
+
+export function isVisible(no, map) {
+  const q = WAWANCARA_QUESTIONS[no];
+  if (!q || !q.showIf) return true;
+  return String(map?.[q.showIf.no] ?? '') === q.showIf.value;
+}
+
+// Kelengkapan dihitung dari pertanyaan yang benar-benar tampil
+export function hitungKelengkapan(map) {
+  const daftar = WAWANCARA_ORDER.filter((no) => isVisible(no, map));
+  const terisi = daftar.filter((no) => String(map?.[no] ?? '').trim() !== '');
+  return {
+    isi: terisi.length,
+    total: daftar.length,
+    persen: daftar.length ? Math.round((terisi.length / daftar.length) * 100) : 0,
+  };
+}
 
 export function answersToMap(list) {
   const map = {};

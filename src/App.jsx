@@ -30,6 +30,7 @@ import BukuInduk from './pages/BukuInduk';
 import FotoSiswa from './pages/FotoSiswa';
 import PendaftarSPMB from './pages/PendaftarSPMB';
 import WawancaraSPMB from './pages/WawancaraSPMB';
+import WawancaraSPMBDetail from './pages/WawancaraSPMBDetail';
 import PembayaranSPMB from './pages/PembayaranSPMB';
 import FinalisasiSPMB from './pages/FinalisasiSPMB';
 import RekonsiliasiData from './pages/RekonsiliasiData';
@@ -177,6 +178,11 @@ const AuthenticatedApp = () => {
       <Route path="/FinalisasiSPMB" element={
         isAuthenticated
           ? <LayoutWrapper currentPageName="FinalisasiSPMB"><FinalisasiSPMB /></LayoutWrapper>
+          : <Navigate to="/Masuk" replace />
+      } />
+      <Route path="/WawancaraSPMBDetail" element={
+        isAuthenticated
+          ? <LayoutWrapper currentPageName="WawancaraSPMB"><WawancaraSPMBDetail /></LayoutWrapper>
           : <Navigate to="/Masuk" replace />
       } />
       <Route path="/RekonsiliasiData" element={

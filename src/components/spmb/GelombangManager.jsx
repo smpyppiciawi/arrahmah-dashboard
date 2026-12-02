@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ConfirmDialog } from '@/components/ui/alert-dialog-confirm';
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, Pencil, Trash2, Loader2, Save } from 'lucide-react';
-import RupiahInput from '@/components/ui/RupiahInput';
 import { fmtRp } from '@/lib/spmbUtils';
 
 const empty = () => ({ nama: '', tanggal_mulai: '', tanggal_selesai: '', biaya: '', keterangan: '', status: 'Aktif', tahun_ajaran: '', tarif_iuran_id: '' });
@@ -33,7 +32,12 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
   // Biaya gelombang mengikuti nominal Tarif Iuran yang ditetapkan Bendahara
   const pilihTarif = (id) => {
     const t = tarifList.find((x) => x.id === id);
-    setForm((f) => ({ ...f, tarif_iuran_id: id, biaya: t ? String(t.nominal ?? '') : f.biaya }));
+    setForm((f) => ({
+      ...f,
+      tarif_iuran_id: id,
+      biaya: t ? String(t.nominal ?? '') : '',
+      tahun_ajaran: t?.tahun_ajaran || '',
+    }));
   };
 
   const buka = (g) => {
@@ -44,6 +48,7 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
 
   const simpan = async () => {
     if (!form.nama.trim()) { toast({ title: 'Nama gelombang wajib diisi', variant: 'destructive' }); return; }
+    if (!form.tarif_iuran_id) { toast({ title: 'Pilih Tarif Iuran terlebih dahulu', description: 'Biaya dan tahun pelajaran mengikuti tarif dari Bendahara.', variant: 'destructive' }); return; }
     setBusy(true);
     try {
       const payload = { ...form, biaya: Number(form.biaya) || 0, tahun_ajaran: String(form.tahun_ajaran || '').trim() || tahunAjaran || '' };
@@ -168,16 +173,12 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
             </div>
             <div className="space-y-1">
               <Label className="text-xs text-slate-600">Biaya Pendaftaran</Label>
-              <RupiahInput value={form.biaya} onChange={(v) => set('biaya', v)} />
+              <Input value={form.biaya ? fmtRp(Number(form.biaya) || 0) : '-'} readOnly className="bg-slate-50 text-slate-600" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label className="text-xs text-slate-600">Tahun Pelajaran</Label>
-                <Input
-                  value={form.tahun_ajaran}
-                  onChange={(e) => set('tahun_ajaran', e.target.value)}
-                  placeholder="2027/2028"
-                />
+                <Input value={form.tahun_ajaran || '-'} readOnly className="bg-slate-50 text-slate-600" />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-slate-600">Status</Label>
