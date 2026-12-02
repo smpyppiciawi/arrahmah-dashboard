@@ -1,0 +1,80 @@
+{
+  "name": "PengaturanSPMB",
+  "type": "object",
+  "properties": {
+    "kuota": {
+      "type": "number",
+      "default": 0,
+      "description": "Kuota pendaftar yang akan diterima pada tahun ajaran berjalan"
+    },
+    "tahun_ajaran": {
+      "type": "string",
+      "description": "Tahun ajaran berlakunya kuota"
+    },
+    "keterangan": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "kuota"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

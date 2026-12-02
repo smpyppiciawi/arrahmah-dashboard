@@ -6,6 +6,8 @@ import PendaftarForm from '@/components/spmb/pendaftar/PendaftarForm';
 import PendaftarKartu from '@/components/spmb/pendaftar/PendaftarKartu';
 import PendaftarDetailDialog from '@/components/spmb/pendaftar/PendaftarDetailDialog';
 import PendaftarCetakDialog from '@/components/spmb/pendaftar/PendaftarCetakDialog';
+import KuotaCard from '@/components/spmb/pendaftar/KuotaCard';
+import KuotaDialog from '@/components/spmb/pendaftar/KuotaDialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -51,6 +53,7 @@ function PendaftarPage() {
   });
   const gelombangQ = useQuery({ queryKey: ['GelombangSPMB'], queryFn: () => base44.entities.GelombangSPMB.list('nama') });
   const pengaturanQ = useQuery({ queryKey: ['PengaturanAplikasi'], queryFn: () => base44.entities.PengaturanAplikasi.list() });
+  const spmbSetQ = useQuery({ queryKey: ['PengaturanSPMB'], queryFn: () => base44.entities.PengaturanSPMB.list() });
 
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -60,10 +63,12 @@ function PendaftarPage() {
   const [editing, setEditing] = useState(null);
   const [hapus, setHapus] = useState(null);
   const [cetak, setCetak] = useState(null);
+  const [kuotaOpen, setKuotaOpen] = useState(false);
 
   const list = data || [];
   const gelombangList = gelombangQ.data || [];
   const taAktif = (pengaturanQ.data || [])[0]?.tahun_ajaran_aktif || '';
+  const pengaturanSpmb = (spmbSetQ.data || [])[0] || null;
 
   const stats = useMemo(() => ({
     total: list.length,
@@ -72,6 +77,8 @@ function PendaftarPage() {
     tidakLanjut: list.filter((d) => ['tarik_berkas', 'undur_diri'].includes(d.status)).length,
     finalisasi: list.filter((d) => d.finalized).length,
   }), [list]);
+
+  const terpakaiKuota = stats.total - stats.tidakLanjut;
 
   const filtered = list.filter((d) => {
     const q = search.toLowerCase();
@@ -135,6 +142,14 @@ function PendaftarPage() {
         <StatCard icon={BadgeCheck} label="Sudah Finalisasi" value={stats.finalisasi} color="bg-violet-500" />
       </div>
 
+      <KuotaCard
+        kuota={pengaturanSpmb?.kuota || 0}
+        terpakai={terpakaiKuota}
+        tahunAjaran={pengaturanSpmb?.tahun_ajaran || taAktif}
+        canManage={canManage}
+        onAtur={() => setKuotaOpen(true)}
+      />
+
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] max-w-xs flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -191,6 +206,15 @@ function PendaftarPage() {
         canManage={canManage}
         onEdit={bukaEdit}
         onCetak={(row, jenis) => setCetak({ data: row, jenis })}
+        onSaved={() => qc.invalidateQueries({ queryKey: ['SiswaSPMB'] })}
+      />
+
+      <KuotaDialog
+        open={kuotaOpen}
+        onOpenChange={setKuotaOpen}
+        pengaturan={pengaturanSpmb}
+        tahunAjaran={taAktif}
+        onSaved={() => qc.invalidateQueries({ queryKey: ['PengaturanSPMB'] })}
       />
 
       <PendaftarCetakDialog

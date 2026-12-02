@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Save, Check, ArrowLeft, Calendar, User, Users, FileCheck, CheckSquare, GraduationCap } from 'lucide-react';
-import { DOC_FIELDS, buatNomorPendaftaran, gelombangBerlaku } from '@/lib/spmbDaftar';
+import { DOC_FIELDS, buatNomorPendaftaran, gelombangBerlaku, KEWARGANEGARAAN, YA_TIDAK } from '@/lib/spmbDaftar';
 import { SectionCard, Field } from './formBits';
 import WilayahFields from './WilayahFields';
 import OrangTuaTabs from './OrangTuaTabs';
@@ -21,9 +21,32 @@ const STATUS = [
   { v: 'undur_diri', l: 'Undur Diri' },
 ];
 
+// Kolom wajib isi sebelum data pendaftar dapat disimpan
+const WAJIB = [
+  ['nama', 'Nama Lengkap sesuai KK'],
+  ['nik', 'NIK'],
+  ['gender', 'Jenis Kelamin'],
+  ['birth_place', 'Tempat Lahir'],
+  ['birth_date', 'Tanggal Lahir'],
+  ['religion', 'Agama'],
+  ['address', 'Alamat Lengkap'],
+  ['rt', 'RT'],
+  ['rw', 'RW'],
+  ['province', 'Provinsi'],
+  ['city', 'Kota/Kabupaten'],
+  ['district', 'Kecamatan'],
+  ['village', 'Kelurahan/Desa'],
+  ['father_name', 'Nama Ayah'],
+  ['mother_name', 'Nama Ibu'],
+  ['previous_school', 'Nama Sekolah Asal'],
+  ['previous_school_type', 'Jenis Sekolah'],
+  ['previous_school_year', 'Tahun Lulus'],
+];
+
 const emptyForm = () => ({
   nama: '', nickname: '', gender: '', nisn: '', nik: '', birth_place: '', birth_date: '',
-  religion: 'Islam', address: '', rt: '', rw: '', village: '', district: '', city: '', province: '', postal_code: '',
+  religion: 'Islam', kewarganegaraan: 'WNI', anak_ke: '', jumlah_saudara: '', memiliki_kip_kps_pkh: 'Tidak',
+  address: '', rt: '', rw: '', village: '', district: '', city: '', province: '', postal_code: '',
   province_code: '', city_code: '', district_code: '', village_code: '',
   previous_school: '', previous_school_type: '', previous_school_address: '', previous_school_npsn: '', previous_school_year: '',
   registration_officer: '', registration_date: new Date().toISOString().slice(0, 10),
@@ -66,9 +89,16 @@ export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onS
   };
 
   const handleSave = async () => {
-    if (!form.nama.trim()) {
-      setErrors({ nama: 'Nama lengkap wajib diisi' });
-      toast({ title: 'Nama wajib diisi', variant: 'destructive' });
+    const kurang = WAJIB.filter(([k]) => !String(form[k] ?? '').trim()).map(([, l]) => l);
+    if (berkasTerisi === 0) kurang.push('Ceklis berkas minimal 1');
+    if (kurang.length > 0) {
+      setErrors({ list: kurang });
+      toast({
+        title: 'Lengkapi isian wajib',
+        description: `${kurang.length} isian belum lengkap`,
+        variant: 'destructive',
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     setErrors({});
@@ -115,6 +145,19 @@ export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onS
           <ArrowLeft className="h-4 w-4" /> Kembali
         </Button>
       </div>
+
+      {errors.list?.length > 0 && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3">
+          <p className="text-sm font-semibold text-rose-700">Lengkapi isian wajib berikut sebelum menyimpan:</p>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {errors.list.map((l) => (
+              <li key={l} className="rounded-full border border-rose-200 bg-white px-2 py-0.5 text-[11px] font-medium text-rose-600">
+                {l}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <SectionCard icon={Calendar} title="Informasi Pendaftaran" tone="gold">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -167,12 +210,12 @@ export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onS
           <SectionCard icon={User} title="Data Pribadi Siswa">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <Field label="Nama Lengkap sesuai KK" required error={errors.nama}>
+                <Field label="Nama Lengkap sesuai KK" required>
                   <Input
                     value={form.nama}
                     onChange={(e) => set('nama', e.target.value)}
                     placeholder="Nama lengkap sesuai Kartu Keluarga"
-                    className={`bg-white ${errors.nama ? 'border-rose-400' : ''}`}
+                    className="bg-white"
                   />
                 </Field>
               </div>
@@ -189,7 +232,7 @@ export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onS
                   className="bg-white"
                 />
               </Field>
-              <Field label="NIK" hint="Hanya angka, maksimal 16 digit">
+              <Field label="NIK" required hint="Hanya angka, maksimal 16 digit">
                 <Input
                   inputMode="numeric"
                   maxLength={16}
@@ -199,7 +242,7 @@ export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onS
                   className="bg-white"
                 />
               </Field>
-              <Field label="Jenis Kelamin">
+              <Field label="Jenis Kelamin" required>
                 <Select value={form.gender || ''} onValueChange={(v) => set('gender', v)}>
                   <SelectTrigger className="bg-white"><SelectValue placeholder="Pilih jenis kelamin" /></SelectTrigger>
                   <SelectContent>
@@ -208,30 +251,62 @@ export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onS
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Tempat Lahir">
+              <Field label="Tempat Lahir" required>
                 <Input value={form.birth_place} onChange={(e) => set('birth_place', e.target.value)} placeholder="Kota kelahiran" className="bg-white" />
               </Field>
-              <Field label="Tanggal Lahir">
+              <Field label="Tanggal Lahir" required>
                 <Input type="date" value={form.birth_date} onChange={(e) => set('birth_date', e.target.value)} className="bg-white" />
               </Field>
-              <Field label="Agama">
+              <Field label="Agama" required>
                 <Select value={form.religion || 'Islam'} onValueChange={(v) => set('religion', v)}>
                   <SelectTrigger className="bg-white"><SelectValue /></SelectTrigger>
                   <SelectContent>{['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'].map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
                 </Select>
               </Field>
+              <Field label="Kewarganegaraan">
+                <Select value={form.kewarganegaraan || 'WNI'} onValueChange={(v) => set('kewarganegaraan', v)}>
+                  <SelectTrigger className="bg-white"><SelectValue /></SelectTrigger>
+                  <SelectContent>{KEWARGANEGARAAN.map((k) => <SelectItem key={k} value={k}>{k}</SelectItem>)}</SelectContent>
+                </Select>
+              </Field>
+              <Field label="Anak Ke-">
+                <Input
+                  inputMode="numeric"
+                  value={form.anak_ke}
+                  onChange={(e) => set('anak_ke', e.target.value.replace(/\D/g, ''))}
+                  placeholder="Contoh: 2"
+                  className="bg-white"
+                />
+              </Field>
+              <Field label="Jumlah Saudara">
+                <Input
+                  inputMode="numeric"
+                  value={form.jumlah_saudara}
+                  onChange={(e) => set('jumlah_saudara', e.target.value.replace(/\D/g, ''))}
+                  placeholder="Contoh: 3"
+                  className="bg-white"
+                />
+              </Field>
             </div>
 
             <div className="border-t border-slate-100 pt-4">
-              <Field label="Alamat Lengkap">
+              <Field label="Alamat Lengkap" required>
                 <Textarea rows={2} value={form.address} onChange={(e) => set('address', e.target.value)} placeholder="Alamat lengkap tempat tinggal" className="bg-white" />
               </Field>
               <div className="mt-3 grid grid-cols-2 gap-3 sm:max-w-xs">
-                <Field label="RT"><Input value={form.rt} onChange={(e) => set('rt', e.target.value)} className="bg-white" /></Field>
-                <Field label="RW"><Input value={form.rw} onChange={(e) => set('rw', e.target.value)} className="bg-white" /></Field>
+                <Field label="RT" required><Input value={form.rt} onChange={(e) => set('rt', e.target.value)} className="bg-white" /></Field>
+                <Field label="RW" required><Input value={form.rw} onChange={(e) => set('rw', e.target.value)} className="bg-white" /></Field>
               </div>
               <div className="mt-3">
                 <WilayahFields value={form} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
+              </div>
+              <div className="mt-3 sm:max-w-xs">
+                <Field label="Memiliki KIP / KPS / PKH">
+                  <Select value={form.memiliki_kip_kps_pkh || 'Tidak'} onValueChange={(v) => set('memiliki_kip_kps_pkh', v)}>
+                    <SelectTrigger className="bg-white"><SelectValue /></SelectTrigger>
+                    <SelectContent>{YA_TIDAK.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                  </Select>
+                </Field>
               </div>
             </div>
           </SectionCard>
@@ -282,6 +357,11 @@ export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onS
               <p className="text-center text-[11px] text-slate-500">
                 {berkasTerisi} dari {DOC_FIELDS.length} berkas terkumpul
               </p>
+              {errors.list?.includes('Ceklis berkas minimal 1') && (
+                <p className="text-center text-[11px] font-medium text-rose-500">
+                  Minimal 1 berkas wajib diceklis
+                </p>
+              )}
             </div>
           </SectionCard>
         </div>

@@ -38,7 +38,7 @@ function useDaftarWilayah(parentKode, path, aktif) {
 
 function BarisWilayah({ label, value, onPick, onTambah, list, loading, disabled, placeholder }) {
   return (
-    <Field label={label}>
+    <Field label={label} required>
       <div className="flex items-center gap-1.5">
         <Select value={value || ''} onValueChange={onPick} disabled={disabled}>
           <SelectTrigger className="flex-1 bg-white">

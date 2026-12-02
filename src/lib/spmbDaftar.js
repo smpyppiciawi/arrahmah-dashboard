@@ -50,7 +50,19 @@ export const PENGHASILAN = [
   '> Rp 10.000.000',
 ];
 
-export const JENIS_SEKOLAH = ['SD/MI', 'SMP/MTs', 'SMA/SMK/MA', 'Lainnya'];
+export const JENIS_SEKOLAH = ['Negeri', 'Swasta', 'MI', 'Paket'];
+
+export const TAHUN_LULUS = ['2027', '2026', '2025', '2024', '2023', '2022', '2021', '2020'];
+
+export const KEWARGANEGARAAN = ['WNI', 'WNA'];
+
+export const YA_TIDAK = ['Ya', 'Tidak'];
+
+export const UKURAN_SERAGAM = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'];
+
+export const LEVEL_MENGAJI = ["Al-Qur'an", 'Iqro'];
+
+export const LEVEL_IQRO = ['1', '2', '3', '4', '5', '6'];
 
 export const JENIS_PEMBIAYAAN = [
   'Biaya Pendaftaran',

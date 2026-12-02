@@ -1,16 +1,11 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Field } from './formBits';
-import { JENIS_SEKOLAH } from '@/lib/spmbDaftar';
+import { JENIS_SEKOLAH, TAHUN_LULUS } from '@/lib/spmbDaftar';
 
 export default function RiwayatPendidikanFields({ form, set }) {
-  const tahun = useMemo(() => {
-    const now = new Date().getFullYear();
-    return Array.from({ length: 20 }, (_, i) => String(now - i));
-  }, []);
-
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field label="Nama Sekolah Asal" required>
@@ -21,7 +16,7 @@ export default function RiwayatPendidikanFields({ form, set }) {
           className="bg-white"
         />
       </Field>
-      <Field label="Jenis Sekolah">
+      <Field label="Jenis Sekolah" required>
         <Select value={form.previous_school_type || ''} onValueChange={(v) => set('previous_school_type', v)}>
           <SelectTrigger className="bg-white"><SelectValue placeholder="Pilih jenis" /></SelectTrigger>
           <SelectContent>
@@ -50,11 +45,11 @@ export default function RiwayatPendidikanFields({ form, set }) {
           className="bg-white"
         />
       </Field>
-      <Field label="Tahun Lulus">
+      <Field label="Tahun Lulus" required>
         <Select value={form.previous_school_year || ''} onValueChange={(v) => set('previous_school_year', v)}>
           <SelectTrigger className="bg-white"><SelectValue placeholder="Pilih tahun lulus" /></SelectTrigger>
           <SelectContent>
-            {tahun.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+            {TAHUN_LULUS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
           </SelectContent>
         </Select>
       </Field>

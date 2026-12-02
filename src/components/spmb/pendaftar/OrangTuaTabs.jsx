@@ -74,7 +74,7 @@ export default function OrangTuaTabs({ form, set }) {
         <OrangTuaFields prefix="father" label="Ayah" required form={form} set={set} />
       </TabsContent>
       <TabsContent value="mother" className="pt-4">
-        <OrangTuaFields prefix="mother" label="Ibu" form={form} set={set} />
+        <OrangTuaFields prefix="mother" label="Ibu" required form={form} set={set} />
       </TabsContent>
       <TabsContent value="guardian" className="pt-4">
         <OrangTuaFields prefix="guardian" label="Wali" form={form} set={set} />

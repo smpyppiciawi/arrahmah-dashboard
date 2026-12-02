@@ -41,6 +41,32 @@
     "religion": {
       "type": "string"
     },
+    "kewarganegaraan": {
+      "type": "string",
+      "enum": [
+        "WNI",
+        "WNA"
+      ],
+      "default": "WNI",
+      "description": "Kewarganegaraan pendaftar"
+    },
+    "anak_ke": {
+      "type": "string",
+      "description": "Anak ke- dalam keluarga"
+    },
+    "jumlah_saudara": {
+      "type": "string",
+      "description": "Jumlah saudara kandung"
+    },
+    "memiliki_kip_kps_pkh": {
+      "type": "string",
+      "enum": [
+        "Ya",
+        "Tidak"
+      ],
+      "default": "Tidak",
+      "description": "Memiliki KIP / KPS / PKH"
+    },
     "address": {
       "type": "string"
     },
@@ -242,7 +268,7 @@
     },
     "previous_school_type": {
       "type": "string",
-      "description": "Jenis sekolah asal (SD/MI, SMP/MTs, dst)"
+      "description": "Jenis sekolah asal (Negeri/Swasta/MI/Paket)"
     },
     "previous_school_address": {
       "type": "string",
@@ -255,6 +281,46 @@
     "previous_school_year": {
       "type": "string",
       "description": "Tahun lulus sekolah asal"
+    },
+    "seragam_batik": {
+      "type": "string",
+      "description": "Ukuran seragam batik (XS\u20134XL atau ukuran manual)"
+    },
+    "seragam_olahraga": {
+      "type": "string",
+      "description": "Ukuran seragam olahraga (XS\u20134XL atau ukuran manual)"
+    },
+    "kebaya_ukuran": {
+      "type": "string",
+      "description": "Nomor ukuran kebaya (siswa perempuan)"
+    },
+    "pangsi_ukuran": {
+      "type": "string",
+      "description": "Ukuran pangsi (siswa laki-laki)"
+    },
+    "mengaji_level": {
+      "type": "string",
+      "enum": [
+        "Al-Qur'an",
+        "Iqro"
+      ],
+      "description": "Level mengaji siswa"
+    },
+    "mengaji_iqro": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "description": "Jilid Iqro yang sedang ditempuh"
+    },
+    "mengaji_catatan": {
+      "type": "string",
+      "description": "Catatan penguji mengaji"
     },
     "photo_url": {
       "type": "string",
