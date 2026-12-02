@@ -11,7 +11,7 @@ import { Plus, Pencil, Trash2, Loader2, Save } from 'lucide-react';
 import RupiahInput from '@/components/ui/RupiahInput';
 import { fmtRp } from '@/lib/spmbUtils';
 
-const empty = () => ({ nama: '', tanggal_mulai: '', tanggal_selesai: '', biaya: '', keterangan: '', status: 'Aktif' });
+const empty = () => ({ nama: '', tanggal_mulai: '', tanggal_selesai: '', biaya: '', keterangan: '', status: 'Aktif', tahun_ajaran: '' });
 
 export default function GelombangManager({ gelombangList, tahunAjaran, onChanged }) {
   const { toast } = useToast();
@@ -25,7 +25,7 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
 
   const buka = (g) => {
     setEdit(g || null);
-    setForm(g ? { ...g, biaya: String(g.biaya ?? '') } : empty());
+    setForm(g ? { ...empty(), ...g, biaya: String(g.biaya ?? '') } : empty());
     setOpen(true);
   };
 
@@ -33,7 +33,7 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
     if (!form.nama.trim()) { toast({ title: 'Nama gelombang wajib diisi', variant: 'destructive' }); return; }
     setBusy(true);
     try {
-      const payload = { ...form, biaya: Number(form.biaya) || 0, tahun_ajaran: tahunAjaran || '' };
+      const payload = { ...form, biaya: Number(form.biaya) || 0, tahun_ajaran: String(form.tahun_ajaran || '').trim() || tahunAjaran || '' };
       if (edit?.id) await base44.entities.GelombangSPMB.update(edit.id, payload);
       else await base44.entities.GelombangSPMB.create(payload);
       toast({ title: 'Gelombang disimpan', description: form.nama });
@@ -86,7 +86,10 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
               <tbody>
                 {gelombangList.map((g) => (
                   <tr key={g.id} className="border-b border-slate-100 hover:bg-slate-50">
-                    <td className="px-4 py-2.5 font-medium text-slate-800">{g.nama}</td>
+                    <td className="px-4 py-2.5 font-medium text-slate-800">
+                      {g.nama}
+                      {g.tahun_ajaran && <span className="block text-[11px] font-normal text-slate-400">TP {g.tahun_ajaran}</span>}
+                    </td>
                     <td className="px-4 py-2.5 text-slate-600">
                       {g.tanggal_mulai || '-'}{g.tanggal_selesai ? ` s/d ${g.tanggal_selesai}` : ''}
                     </td>
@@ -136,15 +139,25 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
               <Label className="text-xs text-slate-600">Biaya Pendaftaran</Label>
               <RupiahInput value={form.biaya} onChange={(v) => set('biaya', v)} />
             </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-slate-600">Status</Label>
-              <Select value={form.status} onValueChange={(v) => set('status', v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Aktif">Aktif</SelectItem>
-                  <SelectItem value="Tidak Aktif">Tidak Aktif</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs text-slate-600">Tahun Pelajaran</Label>
+                <Input
+                  value={form.tahun_ajaran}
+                  onChange={(e) => set('tahun_ajaran', e.target.value)}
+                  placeholder="2027/2028"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-slate-600">Status</Label>
+                <Select value={form.status} onValueChange={(v) => set('status', v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Aktif">Aktif</SelectItem>
+                    <SelectItem value="Tidak Aktif">Tidak Aktif</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="space-y-1">
               <Label className="text-xs text-slate-600">Keterangan</Label>

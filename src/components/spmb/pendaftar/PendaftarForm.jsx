@@ -85,7 +85,13 @@ export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onS
 
   const pilihGelombang = (id) => {
     const g = (gelombangList || []).find((x) => x.id === id);
-    setForm((f) => ({ ...f, gelombang_id: id, wave: g?.nama || '', biaya_tertagih: Number(g?.biaya) || 0 }));
+    setForm((f) => ({
+      ...f,
+      gelombang_id: id,
+      wave: g?.nama || '',
+      biaya_tertagih: Number(g?.biaya) || 0,
+      tahun_ajaran: g?.tahun_ajaran || f.tahun_ajaran || tahunAjaran || '',
+    }));
   };
 
   const handleSave = async () => {
@@ -114,7 +120,7 @@ export default function PendaftarForm({ initial, gelombangList, tahunAjaran, onS
         await base44.entities.SiswaSPMB.create({
           ...payload,
           reg_number: buatNomorPendaftaran(urut),
-          tahun_ajaran: tahunAjaran || '',
+          tahun_ajaran: form.tahun_ajaran || tahunAjaran || '',
           total_dibayar: 0,
           pembayaran: [],
         });
