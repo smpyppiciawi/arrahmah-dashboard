@@ -142,13 +142,15 @@ function PendaftarPage() {
         <StatCard icon={BadgeCheck} label="Sudah Finalisasi" value={stats.finalisasi} color="bg-violet-500" />
       </div>
 
-      <KuotaCard
-        kuota={pengaturanSpmb?.kuota || 0}
-        terpakai={terpakaiKuota}
-        tahunAjaran={pengaturanSpmb?.tahun_ajaran || taAktif}
-        canManage={canManage}
-        onAtur={() => setKuotaOpen(true)}
-      />
+      {!spmbSetQ.isError && (
+        <KuotaCard
+          kuota={pengaturanSpmb?.kuota || 0}
+          terpakai={terpakaiKuota}
+          tahunAjaran={pengaturanSpmb?.tahun_ajaran || taAktif}
+          canManage={canManage}
+          onAtur={() => setKuotaOpen(true)}
+        />
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] max-w-xs flex-1">
