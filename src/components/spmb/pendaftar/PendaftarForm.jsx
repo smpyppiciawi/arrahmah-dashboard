@@ -51,6 +51,7 @@ const emptyForm = () => ({
   previous_school: '', previous_school_type: '', previous_school_address: '', previous_school_npsn: '', previous_school_year: '',
   registration_officer: '', registration_date: new Date().toISOString().slice(0, 10),
   status: 'pending', gelombang_id: '', wave: '', biaya_tertagih: 0,
+  uid: '', tarif_iuran_id: '', tahun_kas_pendaftaran: '',
   father_name: '', father_nik: '', father_birth_place: '', father_birth_date: '', father_education: '',
   father_job: '', father_income: '', father_phone: '',
   mother_name: '', mother_nik: '', mother_birth_place: '', mother_birth_date: '', mother_education: '',
@@ -90,6 +91,7 @@ export default function PendaftarForm({ initial, gelombangList, pendaftarList = 
       gelombang_id: id,
       wave: g?.nama || '',
       biaya_tertagih: Number(g?.biaya) || 0,
+      tarif_iuran_id: g?.tarif_iuran_id || f.tarif_iuran_id || '',
       tahun_ajaran: g?.tahun_ajaran || f.tahun_ajaran || tahunAjaran || '',
     }));
   };
@@ -113,13 +115,19 @@ export default function PendaftarForm({ initial, gelombangList, pendaftarList = 
       const payload = { ...form };
       delete payload.id; delete payload.created_date; delete payload.updated_date; delete payload.created_by_id;
       if (initial?.id) {
-        await base44.entities.SiswaSPMB.update(initial.id, payload);
+        const patch = { ...payload };
+        if (!patch.uid) {
+          patch.uid = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `spmb-${Date.now()}`;
+        }
+        await base44.entities.SiswaSPMB.update(initial.id, patch);
         toast({ title: 'Pendaftar diperbarui', description: form.nama });
       } else {
         await base44.entities.SiswaSPMB.create({
           ...payload,
           reg_number: nomorPendaftaranBerikutnya(pendaftarList),
+          uid: form.uid || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `spmb-${Date.now()}`),
           tahun_ajaran: form.tahun_ajaran || tahunAjaran || '',
+          tahun_kas_pendaftaran: form.tahun_kas_pendaftaran || tahunAjaran || '',
           total_dibayar: 0,
           pembayaran: [],
         });

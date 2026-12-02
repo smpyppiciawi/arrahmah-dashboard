@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Nomor pendaftaran SPMB (kunci unik pendaftar)"
     },
+    "uid": {
+      "type": "string",
+      "description": "UID permanen pendaftar \u2014 dipakai ulang sebagai UID siswa aktif saat finalisasi agar riwayat tetap utuh"
+    },
     "spmb_student_id": {
       "type": "string",
       "description": "ID record lama (arsip) \u2014 tidak dipakai lagi pada alur internal"
@@ -58,15 +62,6 @@
       "type": "string",
       "description": "Jumlah saudara kandung"
     },
-    "memiliki_kip_kps_pkh": {
-      "type": "string",
-      "enum": [
-        "Ya",
-        "Tidak"
-      ],
-      "default": "Tidak",
-      "description": "Memiliki KIP / KPS / PKH"
-    },
     "address": {
       "type": "string"
     },
@@ -110,6 +105,15 @@
       "type": "string",
       "description": "Kode wilayah kelurahan/desa (Kemendagri)"
     },
+    "memiliki_kip_kps_pkh": {
+      "type": "string",
+      "enum": [
+        "Ya",
+        "Tidak"
+      ],
+      "default": "Tidak",
+      "description": "Memiliki KIP / KPS / PKH"
+    },
     "registration_officer": {
       "type": "string",
       "description": "Nama petugas pendaftaran yang menerima berkas"
@@ -118,10 +122,14 @@
       "type": "string",
       "description": "ID GelombangSPMB yang dipilih saat pendaftaran"
     },
+    "tarif_iuran_id": {
+      "type": "string",
+      "description": "ID TarifIuran (ditetapkan Bendahara) yang menjadi acuan biaya pendaftaran pendaftar ini"
+    },
     "biaya_tertagih": {
       "type": "number",
       "default": 0,
-      "description": "Biaya pendaftaran sesuai gelombang saat pendaftaran"
+      "description": "Snapshot biaya pendaftaran sesuai gelombang/tarif saat pendaftaran (tidak ikut berubah bila tarif diubah)"
     },
     "wave": {
       "type": "string",
@@ -396,6 +404,14 @@
           "keuangan_id": {
             "type": "string",
             "description": "ID transaksi Keuangan terkait"
+          },
+          "tahun_ajaran_kas": {
+            "type": "string",
+            "description": "Tahun ajaran kas saat uang diterima (tahun ajaran aktif saat transaksi dicatat)"
+          },
+          "tahun_ajaran_tujuan": {
+            "type": "string",
+            "description": "Tahun ajaran tujuan pendaftaran yang dibiayai pembayaran ini"
           }
         }
       },
@@ -409,6 +425,10 @@
     "siswa_id": {
       "type": "string",
       "description": "ID Siswa aktif hasil finalisasi"
+    },
+    "tagihan_biaya_khusus_id": {
+      "type": "string",
+      "description": "ID BiayaKhusus (kewajiban PPDB siswa aktif) yang dibuat/ditautkan saat finalisasi"
     },
     "finalized": {
       "type": "boolean",
@@ -425,7 +445,11 @@
     },
     "tahun_ajaran": {
       "type": "string",
-      "description": "Tahun ajaran pendaftaran"
+      "description": "Tahun ajaran tujuan pendaftaran (tahun pelajaran baru yang akan datang)"
+    },
+    "tahun_kas_pendaftaran": {
+      "type": "string",
+      "description": "Tahun ajaran kas saat pendaftaran dicatat (tahun ajaran aktif saat itu)"
     },
     "spmb_updated_at": {
       "type": "string",

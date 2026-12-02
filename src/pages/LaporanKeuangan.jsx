@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import SpmbLintasTahun from '@/components/laporan/SpmbLintasTahun';
 import { DataTable } from "@/components/ui/data-table";
 import { 
   FileText, Printer, Users, TrendingUp, TrendingDown, 
@@ -558,10 +559,15 @@ export default function LaporanKeuangan() {
             <TabsTrigger value="rekening-koran">Buku Kas</TabsTrigger>
             <TabsTrigger value="pemasukan-pengeluaran">Pemasukan & Pengeluaran</TabsTrigger>
             <TabsTrigger value="tunggakan">Tunggakan Siswa</TabsTrigger>
+            <TabsTrigger value="spmb">SPMB Lintas Tahun</TabsTrigger>
             <TabsTrigger value="pengumuman">
               <Megaphone className="w-3.5 h-3.5 mr-1" /> Pengumuman
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="spmb">
+            <SpmbLintasTahun keuanganList={keuanganList} tahunAjaranAktif={activeAcademicYear || ''} />
+          </TabsContent>
 
           {/* Rekening Koran */}
           <TabsContent value="rekening-koran">

@@ -16,16 +16,20 @@
       "format": "date",
       "description": "Tanggal berakhirnya gelombang"
     },
+    "tarif_iuran_id": {
+      "type": "string",
+      "description": "ID TarifIuran (PPDB Gel 1 / PPDB Gel 2) yang ditetapkan Bendahara \u2014 sumber resmi biaya gelombang ini"
+    },
     "biaya": {
       "type": "number",
-      "description": "Biaya pendaftaran pada gelombang ini"
+      "description": "Biaya pendaftaran pada gelombang ini (mengikuti nominal TarifIuran tertaut)"
     },
     "keterangan": {
       "type": "string"
     },
     "tahun_ajaran": {
       "type": "string",
-      "description": "Tahun ajaran berlaku (contoh: 2026/2027)"
+      "description": "Tahun ajaran tujuan berlaku (contoh: 2027/2028)"
     },
     "status": {
       "type": "string",

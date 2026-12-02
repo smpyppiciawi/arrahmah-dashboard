@@ -8,8 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/ui/alert-dialog-confirm';
 import { useToast } from '@/components/ui/use-toast';
-import { UserCheck, GraduationCap, Loader2, CheckCircle2 } from 'lucide-react';
+import { UserCheck, GraduationCap, Loader2, CheckCircle2, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { finalisasiPendaftar, fmtRp } from '@/lib/spmbUtils';
+import { cekKelayakanFinalisasi } from '@/lib/spmbGerbang';
 
 function FinalisasiPage() {
   const qc = useQueryClient();
@@ -20,6 +21,10 @@ function FinalisasiPage() {
   });
   const kelasQ = useQuery({ queryKey: ['Kelas'], queryFn: () => base44.entities.Kelas.list() });
   const pengaturanQ = useQuery({ queryKey: ['PengaturanAplikasi'], queryFn: () => base44.entities.PengaturanAplikasi.list() });
+  const logQ = useQuery({
+    queryKey: ['LogTahunAjaran', 'completed'],
+    queryFn: () => base44.entities.LogTahunAjaran.list('-completed_at', 50),
+  });
 
   const [selected, setSelected] = useState(null);
   const [kelasId, setKelasId] = useState('');
@@ -27,9 +32,16 @@ function FinalisasiPage() {
   const [busy, setBusy] = useState(false);
 
   const list = data || [];
-  const kandidat = list.filter((d) => d.status === 'accepted' && !d.finalized);
-  const selesai = list.filter((d) => d.finalized);
   const taAktif = (pengaturanQ.data || [])[0]?.tahun_ajaran_aktif || '';
+  const rolloverLog = taAktif
+    ? (logQ.data || []).find((l) => l.status === 'Completed' && l.tahun_ajaran_baru === taAktif)
+    : null;
+  const gerbang = { tahun_ajaran_aktif: taAktif, rollover_selesai: !!rolloverLog };
+  const gerbangSiap = gerbang.rollover_selesai && !!taAktif;
+  const kandidat = list
+    .filter((d) => d.status === 'accepted' && !d.finalized)
+    .map((d) => ({ ...d, _kelayakan: cekKelayakanFinalisasi(d, gerbang) }));
+  const selesai = list.filter((d) => d.finalized);
   const kelasList = (kelasQ.data || []).filter((k) => !taAktif || k.tahun_ajaran === taAktif);
   const kelasTerpilih = kelasList.find((k) => k.id === kelasId);
 
@@ -37,13 +49,17 @@ function FinalisasiPage() {
     if (!selected || !kelasTerpilih) return;
     setBusy(true);
     try {
-      const { homevisit_id } = await finalisasiPendaftar(selected, kelasTerpilih, taAktif);
+      const hasil = await finalisasiPendaftar(selected, kelasTerpilih, taAktif);
       await qc.invalidateQueries({ queryKey: ['SiswaSPMB'] });
       qc.invalidateQueries({ queryKey: ['Siswa'] });
       qc.invalidateQueries({ queryKey: ['HomeVisit'] });
+      qc.invalidateQueries({ queryKey: ['biaya-khusus'] });
+      const kewajiban = hasil.status_bayar && hasil.status_bayar.status !== '-'
+        ? ` Kewajiban PPDB: ${hasil.status_bayar.status}, sisa ${fmtRp(hasil.status_bayar.sisa)}.`
+        : '';
       toast({
-        title: 'Finalisasi berhasil',
-        description: `${selected.nama} kini siswa aktif kelas ${kelasTerpilih.nama_kelas}${homevisit_id ? ' + draf Home Visit dibuat' : ''}. NIS akan diisi lewat Buku Induk.`,
+        title: hasil.sudah_finalisasi ? 'Pendaftar sudah difinalisasi' : 'Finalisasi berhasil',
+        description: `${selected.nama} kini siswa aktif kelas ${kelasTerpilih.nama_kelas}${hasil.homevisit_id ? ' + draf Home Visit dibuat' : ''}. NIS akan diisi lewat Buku Induk.${kewajiban}${hasil.peringatan ? ' ' + hasil.peringatan : ''}`,
       });
       setConfirmOpen(false);
       setSelected(null);
@@ -61,6 +77,23 @@ function FinalisasiPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Finalisasi Pendaftar</h1>
           <p className="text-sm text-slate-500">Menjadikan pendaftar berstatus Diterima sebagai Siswa Aktif</p>
+        </div>
+      </div>
+
+      <div className={`rounded-2xl border p-4 flex items-start gap-3 ${gerbangSiap ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
+        {gerbangSiap
+          ? <ShieldCheck className="w-5 h-5 text-emerald-600 mt-0.5 flex-shrink-0" />
+          : <ShieldAlert className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />}
+        <div className="min-w-0">
+          <p className={`text-sm font-semibold ${gerbangSiap ? 'text-emerald-800' : 'text-amber-800'}`}>
+            Gerbang Tahun Ajaran: {gerbangSiap ? 'siap' : 'belum siap'}
+          </p>
+          <p className="text-xs text-slate-600 mt-0.5">
+            Tahun ajaran aktif <span className="font-semibold">{taAktif || 'belum ditetapkan'}</span> · Finalisasi & pergantian tahun ajaran <span className="font-semibold">{gerbang.rollover_selesai ? 'berhasil' : 'belum berhasil'}</span>
+          </p>
+          <p className="text-[11px] text-slate-500 mt-1">
+            Finalisasi hanya aktif untuk pendaftar yang tahun ajaran tujuannya sama dengan tahun ajaran aktif sistem. Bila pergantian tahun ajaran belum berhasil, jalankan Proses Tahun Ajaran lebih dulu.
+          </p>
         </div>
       </div>
 
@@ -86,16 +119,23 @@ function FinalisasiPage() {
                 <div className="text-xs text-slate-500 flex flex-wrap gap-x-4">
                   <span>{d.gender || '-'}</span>
                   <span>{d.wave || '-'}</span>
+                  <span className="font-semibold text-slate-600">TA {d.tahun_ajaran || '-'}</span>
                   {d.previous_school && <span>Asal: {d.previous_school}</span>}
                   {d.total_dibayar > 0 && <span className="text-teal-600 font-semibold">Dibayar {fmtRp(d.total_dibayar)}</span>}
                 </div>
                 <Button
                   size="sm"
                   className="w-full gap-2"
+                  disabled={!d._kelayakan.boleh}
                   onClick={() => { setSelected(d); setKelasId(''); }}
                 >
-                  <GraduationCap className="w-4 h-4" /> Finalisasi ke Siswa Aktif
+                  <GraduationCap className="w-4 h-4" /> {d._kelayakan.boleh ? 'Finalisasi ke Siswa Aktif' : 'Belum Dapat Difinalisasi'}
                 </Button>
+                {!d._kelayakan.boleh && (
+                  <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">
+                    {d._kelayakan.alasan}
+                  </p>
+                )}
               </div>
             ))}
           </div>

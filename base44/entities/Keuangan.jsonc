@@ -98,6 +98,18 @@
       "type": "string",
       "description": "ID Payment SPMB sumber (kunci idempoten anti-dobel sinkronisasi pembayaran SPMB)"
     },
+    "spmb_uid": {
+      "type": "string",
+      "description": "UID pendaftar SPMB pemilik pembayaran ini \u2014 penghubung tetap ke siswa aktif"
+    },
+    "spmb_reg_number": {
+      "type": "string",
+      "description": "Nomor pendaftaran SPMB pemilik pembayaran ini"
+    },
+    "spmb_tahun_ajaran": {
+      "type": "string",
+      "description": "Tahun ajaran tujuan pendaftaran yang dibiayai transaksi ini \u2014 dipisahkan dari tahun_ajaran (tahun kas saat uang diterima)"
+    },
     "guru_id": {
       "type": "string",
       "description": "ID pegawai (untuk transaksi pegawai)"
@@ -218,7 +230,7 @@
     },
     "tahun_ajaran": {
       "type": "string",
-      "description": "Tahun ajaran transaksi"
+      "description": "Tahun ajaran kas \u2014 tahun ajaran aktif saat uang diterima/dicatat"
     },
     "is_iuran_muka": {
       "type": "boolean",

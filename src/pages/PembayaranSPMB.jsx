@@ -47,7 +47,7 @@ function PembayaranPage() {
     const out = [];
     for (const d of list) {
       for (const p of d.pembayaran || []) {
-        out.push({ ...p, reg_number: d.reg_number, nama: d.nama });
+        out.push({ ...p, reg_number: d.reg_number, nama: d.nama, tahun_ajaran_tujuan: p.tahun_ajaran_tujuan || d.tahun_ajaran || '' });
       }
     }
     return out.sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
@@ -135,6 +135,7 @@ function PembayaranPage() {
                       <th className="px-4 py-3 font-semibold">No. Pendaftaran</th>
                       <th className="px-4 py-3 font-semibold">Nama</th>
                       <th className="px-4 py-3 font-semibold">Gelombang</th>
+                      <th className="px-4 py-3 font-semibold">TA Tujuan</th>
                       <th className="px-4 py-3 font-semibold text-right">Biaya</th>
                       <th className="px-4 py-3 font-semibold text-right">Dibayar</th>
                       <th className="px-4 py-3 font-semibold text-right">Sisa</th>
@@ -151,6 +152,7 @@ function PembayaranPage() {
                           <td className="px-4 py-2.5 font-mono text-xs text-slate-600">{d.reg_number}</td>
                           <td className="px-4 py-2.5 font-medium text-slate-800">{d.nama}</td>
                           <td className="px-4 py-2.5 text-slate-600">{d.wave || '-'}</td>
+                          <td className="px-4 py-2.5 text-slate-600">{d.tahun_ajaran || '-'}</td>
                           <td className="px-4 py-2.5 text-right text-slate-600">{biaya ? fmtRp(biaya) : '-'}</td>
                           <td className="px-4 py-2.5 text-right font-semibold text-slate-800">{fmtRp(d.total_dibayar)}</td>
                           <td className={`px-4 py-2.5 text-right font-semibold ${sisa > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{biaya ? fmtRp(sisa) : '-'}</td>
@@ -181,6 +183,8 @@ function PembayaranPage() {
                     <th className="px-4 py-3 font-semibold">Nama</th>
                     <th className="px-4 py-3 font-semibold">Jenis</th>
                     <th className="px-4 py-3 font-semibold text-right">Nominal</th>
+                    <th className="px-4 py-3 font-semibold">Tahun Kas</th>
+                    <th className="px-4 py-3 font-semibold">TA Tujuan</th>
                     <th className="px-4 py-3 font-semibold">Buku Kas</th>
                   </tr>
                 </thead>
@@ -192,6 +196,8 @@ function PembayaranPage() {
                       <td className="px-4 py-2.5 font-medium text-slate-800">{r.nama}</td>
                       <td className="px-4 py-2.5 text-slate-600">{r.jenis || r.catatan || '-'}</td>
                       <td className="px-4 py-2.5 text-right font-semibold text-slate-800">{fmtRp(r.nominal)}</td>
+                      <td className="px-4 py-2.5 text-slate-600">{r.tahun_ajaran_kas || '-'}</td>
+                      <td className="px-4 py-2.5 text-slate-600">{r.tahun_ajaran_tujuan || '-'}</td>
                       <td className="px-4 py-2.5">
                         {r.keuangan_id ? (
                           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
@@ -213,7 +219,7 @@ function PembayaranPage() {
       )}
 
       <p className="text-xs text-slate-400">
-        Setiap pembayaran yang diinput langsung dibuatkan transaksi Pemasukan di menu Transaksi (berlabel "SPMB" + nomor pendaftaran) — tanpa duplikat.
+        Setiap pembayaran dibuatkan satu transaksi Pemasukan (berlabel "SPMB" + nomor pendaftaran). Tahun kas mengikuti tahun ajaran aktif saat uang diterima, TA tujuan mengikuti tahun ajaran pendaftar — keduanya dipisah pada laporan Bendahara.
       </p>
 
       <PembayaranFormDialog

@@ -1,5 +1,4 @@
 import { base44 } from '@/api/base44Client';
-import { catatRiwayatIdentitas } from '@/lib/riwayatIdentitas';
 
 export const fmtRp = (n) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n) || 0);
@@ -34,55 +33,44 @@ export async function buatDrafHomeVisit(bridge, siswa, tahunAjaran) {
   return hv.id;
 }
 
-// Finalisasi pendaftar Diterima menjadi Siswa aktif
+// Finalisasi pendaftar Diterima menjadi Siswa aktif.
+// Dijalankan di server: gerbang tahun ajaran divalidasi ulang, proses idempoten
+// (tidak membuat siswa/tagihan/transaksi ganda bila dijalankan berulang), dan
+// kewajiban PPDB siswa dibuat dari snapshot tarif pendaftar.
 export async function finalisasiPendaftar(bridge, kelas, tahunAjaran) {
-  const kontak = [];
-  if (bridge.father_phone) kontak.push({ no_telp: bridge.father_phone, hubungan: 'Ayah' });
-  if (bridge.mother_phone) kontak.push({ no_telp: bridge.mother_phone, hubungan: 'Ibu' });
-  if (bridge.guardian_phone) kontak.push({ no_telp: bridge.guardian_phone, hubungan: 'Wali' });
+  let res;
+  try {
+    res = await base44.functions.invoke('finalisasiSpmb', {
+      pendaftar_id: bridge.id,
+      kelas_id: kelas.id,
+    });
+  } catch (e) {
+    const pesan = e?.response?.data?.error || e?.message || 'Finalisasi gagal.';
+    throw new Error(pesan);
+  }
 
-  const siswa = await base44.entities.Siswa.create({
-    nis: '',
-    nama: bridge.nama,
-    nisn: bridge.nisn || '',
-    nik: bridge.nik || '',
-    jenis_kelamin: bridge.gender || undefined,
-    tempat_lahir: bridge.birth_place || '',
-    tanggal_lahir: bridge.birth_date || '',
-    agama: bridge.religion || 'Islam',
-    alamat: bridge.address || '',
-    rt: bridge.rt || '',
-    rw: bridge.rw || '',
-    kelurahan: bridge.village || '',
-    kecamatan: bridge.district || '',
-    kelas_id: kelas.id,
-    nama_kelas: kelas.nama_kelas,
-    registrasi: 'Siswa Baru',
-    status: 'Aktif',
-    nama_ayah_kandung: bridge.father_name || '',
-    nama_ibu_kandung: bridge.mother_name || '',
-    nama_wali: bridge.guardian_name || '',
-    kontak_list: kontak,
-  });
-  // Riwayat identitas seumur hidup: catat Masuk via SPMB
-  await catatRiwayatIdentitas('Siswa', siswa, 'Masuk', {
-    detail: 'Finalisasi pendaftar SPMB menjadi siswa aktif',
-    sumber: 'Finalisasi SPMB',
-    snapshot: { nama_kelas: kelas.nama_kelas || '', status: 'Aktif', reg_number: bridge.reg_number || '' },
-  });
-
-  const update = {
-    siswa_id: siswa.id,
-    finalized: true,
-    finalized_at: new Date().toISOString(),
-  };
-  await base44.entities.SiswaSPMB.update(bridge.id, update);
+  const data = res?.data || {};
+  if (!data.success) throw new Error(data.error || 'Finalisasi gagal.');
 
   // Draf HomeVisit otomatis dari data wawancara
   const hasInterview = (bridge.interview_answers || []).length > 0 || (bridge.interview_notes || '').trim();
   let homevisit_id = '';
-  if (hasInterview) {
-    try { homevisit_id = (await buatDrafHomeVisit({ ...bridge, ...update }, siswa, tahunAjaran)) || ''; } catch (e) { /* non-fatal */ }
+  if (hasInterview && data.siswa_id && !bridge.homevisit_id) {
+    try {
+      const siswaRingkas = { id: data.siswa_id, nis: '', kelas_id: kelas.id, nama_kelas: kelas.nama_kelas };
+      homevisit_id = (await buatDrafHomeVisit(
+        { ...bridge, finalized: true, siswa_id: data.siswa_id },
+        siswaRingkas,
+        data.tahun_ajaran || tahunAjaran
+      )) || '';
+    } catch (e) { /* non-fatal */ }
   }
-  return { siswa, homevisit_id };
+
+  return {
+    siswa_id: data.siswa_id,
+    homevisit_id,
+    sudah_finalisasi: !!data.sudah_finalisasi,
+    status_bayar: data.status_bayar || null,
+    peringatan: data.peringatan || '',
+  };
 }

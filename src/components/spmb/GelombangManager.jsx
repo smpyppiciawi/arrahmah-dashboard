@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +12,7 @@ import { Plus, Pencil, Trash2, Loader2, Save } from 'lucide-react';
 import RupiahInput from '@/components/ui/RupiahInput';
 import { fmtRp } from '@/lib/spmbUtils';
 
-const empty = () => ({ nama: '', tanggal_mulai: '', tanggal_selesai: '', biaya: '', keterangan: '', status: 'Aktif', tahun_ajaran: '' });
+const empty = () => ({ nama: '', tanggal_mulai: '', tanggal_selesai: '', biaya: '', keterangan: '', status: 'Aktif', tahun_ajaran: '', tarif_iuran_id: '' });
 
 export default function GelombangManager({ gelombangList, tahunAjaran, onChanged }) {
   const { toast } = useToast();
@@ -21,7 +22,19 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
   const [busy, setBusy] = useState(false);
   const [hapus, setHapus] = useState(null);
 
+  const tarifQ = useQuery({
+    queryKey: ['TarifIuran', 'ppdb'],
+    queryFn: () => base44.entities.TarifIuran.filter({ status: 'Aktif' }),
+  });
+  const tarifList = (tarifQ.data || []).filter((t) => ['PPDB Gel 1', 'PPDB Gel 2'].includes(t.jenis_iuran));
+
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  // Biaya gelombang mengikuti nominal Tarif Iuran yang ditetapkan Bendahara
+  const pilihTarif = (id) => {
+    const t = tarifList.find((x) => x.id === id);
+    setForm((f) => ({ ...f, tarif_iuran_id: id, biaya: t ? String(t.nominal ?? '') : f.biaya }));
+  };
 
   const buka = (g) => {
     setEdit(g || null);
@@ -89,6 +102,11 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
                     <td className="px-4 py-2.5 font-medium text-slate-800">
                       {g.nama}
                       {g.tahun_ajaran && <span className="block text-[11px] font-normal text-slate-400">TP {g.tahun_ajaran}</span>}
+                      {tarifList.find((t) => t.id === g.tarif_iuran_id) && (
+                        <span className="block text-[11px] font-normal text-teal-600">
+                          Tarif: {tarifList.find((t) => t.id === g.tarif_iuran_id).nama}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-2.5 text-slate-600">
                       {g.tanggal_mulai || '-'}{g.tanggal_selesai ? ` s/d ${g.tanggal_selesai}` : ''}
@@ -134,6 +152,19 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
                 <Label className="text-xs text-slate-600">Tanggal Selesai</Label>
                 <Input type="date" value={form.tanggal_selesai} onChange={(e) => set('tanggal_selesai', e.target.value)} />
               </div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-slate-600">Tarif Iuran (ditetapkan Bendahara)</Label>
+              <Select value={form.tarif_iuran_id || ''} onValueChange={pilihTarif}>
+                <SelectTrigger><SelectValue placeholder="Pilih tarif PPDB..." /></SelectTrigger>
+                <SelectContent>
+                  {tarifList.length === 0 && <SelectItem value="__kosong__" disabled>Belum ada tarif PPDB</SelectItem>}
+                  {tarifList.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>{t.nama} — {fmtRp(t.nominal)} (TA {t.tahun_ajaran || '-'})</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-slate-400">Biaya gelombang mengikuti nominal tarif terpilih.</p>
             </div>
             <div className="space-y-1">
               <Label className="text-xs text-slate-600">Biaya Pendaftaran</Label>
