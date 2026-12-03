@@ -6,6 +6,8 @@ import { createPageUrl } from '@/utils';
 import SpmbGuard from '@/components/spmb/SpmbGuard';
 import WawancaraKartu from '@/components/spmb/wawancara/WawancaraKartu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Search } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/lib/AuthContext';
 import { buatDrafHomeVisit } from '@/lib/spmbUtils';
@@ -26,6 +28,7 @@ function WawancaraPage() {
   const pengaturanQ = useQuery({ queryKey: ['PengaturanAplikasi'], queryFn: () => base44.entities.PengaturanAplikasi.list() });
 
   const [filter, setFilter] = useState('all');
+  const [cari, setCari] = useState('');
   const [busyId, setBusyId] = useState(null);
 
   const list = data || [];
@@ -39,7 +42,10 @@ function WawancaraPage() {
     return () => { if (typeof unsub === 'function') unsub(); };
   }, [qc]);
 
+  const kata = cari.trim().toLowerCase();
+
   const filtered = list.filter((d) => {
+    if (kata && ![d.nama, d.reg_number, d.nisn].some((v) => String(v || '').toLowerCase().includes(kata))) return false;
     if (filter === 'selesai') return wawancaraSelesai(d);
     if (filter === 'proses') return sesiAktif(d);
     if (filter === 'belum') return !wawancaraSelesai(d) && !sesiAktif(d);
@@ -86,20 +92,33 @@ function WawancaraPage() {
         <span className="bg-white border border-slate-200 rounded-full px-3 py-1">Draf Home Visit: <b className="text-violet-600">{stats.draf}</b></span>
       </div>
 
-      <Select value={filter} onValueChange={setFilter}>
-        <SelectTrigger className="w-52 bg-white"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Semua Pendaftar</SelectItem>
-          <SelectItem value="belum">Belum Wawancara</SelectItem>
-          <SelectItem value="proses">Sedang Diproses</SelectItem>
-          <SelectItem value="selesai">Selesai Wawancara</SelectItem>
-        </SelectContent>
-      </Select>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[240px] max-w-md">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Input
+            value={cari}
+            onChange={(e) => setCari(e.target.value)}
+            placeholder="Cari nama, nomor pendaftaran, atau NISN..."
+            className="pl-9 bg-white"
+          />
+        </div>
+        <Select value={filter} onValueChange={setFilter}>
+          <SelectTrigger className="w-52 bg-white"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Semua Pendaftar</SelectItem>
+            <SelectItem value="belum">Belum Wawancara</SelectItem>
+            <SelectItem value="proses">Sedang Diproses</SelectItem>
+            <SelectItem value="selesai">Selesai Wawancara</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
 
       {isLoading ? (
         <div className="p-10 text-center text-slate-400 text-sm">Memuat data...</div>
       ) : filtered.length === 0 ? (
-        <div className="p-10 text-center text-slate-400 text-sm bg-white rounded-2xl border border-slate-200">Belum ada data wawancara.</div>
+        <div className="p-10 text-center text-slate-400 text-sm bg-white rounded-2xl border border-slate-200">
+          {kata ? 'Tidak ada pendaftar yang cocok dengan pencarian.' : 'Belum ada data wawancara.'}
+        </div>
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
           {filtered.map((d) => (

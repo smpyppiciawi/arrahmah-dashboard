@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { answersToMap, mapToAnswers } from '@/lib/spmbWawancara';
+import { answersToMap, mapToAnswers, seedJawaban } from '@/lib/spmbWawancara';
 
 // Sesi wawancara realtime: klaim sesi, heartbeat, simpan otomatis, dan penyelesaian.
 const HEARTBEAT_MS = 25000;
@@ -80,7 +80,8 @@ export default function useWawancaraSession({ id, user, pewawancara }) {
       if (!rec) { gantiMode('notfound'); setLoading(false); return; }
 
       setRecord(rec);
-      const map = answersToMap(rec.interview_answers);
+      // Pekerjaan & penghasilan orang tua diawali dari data formulir, lalu bisa diubah
+      const map = seedJawaban(answersToMap(rec.interview_answers), rec);
       answersRef.current = map;
       setAnswers(map);
       tanggalRef.current = rec.interview_date || hariIni();

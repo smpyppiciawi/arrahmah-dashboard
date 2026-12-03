@@ -5,8 +5,24 @@ const ORANG_TUA = ['Orang Tua Kandung', 'Orang Tua Sambung', 'Kakek/Nenek/Keraba
 const YA_TIDAK_KADANG = ['Ya', 'Tidak', 'Kadang-kadang'];
 
 export const WAWANCARA_QUESTIONS = {
+  q_alamat: {
+    label: 'Alamat siswa sesuai formulir pendaftaran?',
+    type: 'choice',
+    options: ['Sesuai', 'Tidak Sesuai'],
+    info: 'alamat',
+  },
+  q_alamat_real: {
+    label: 'Alamat domisili sebenarnya',
+    type: 'textarea',
+    placeholder: 'Tulis alamat domisili/real siswa...',
+    showIf: { no: 'q_alamat', value: 'Tidak Sesuai' },
+  },
   q25: { label: 'Tinggal dengan siapa?', type: 'choice', options: ORANG_TUA },
   q26: { label: 'Pengasuh utama siswa?', type: 'choice', options: ORANG_TUA },
+  q_pekerjaan_ayah: { label: 'Pekerjaan Ayah', type: 'text', placeholder: 'Sesuaikan dengan keadaan sebenarnya...', info: 'form:father_job' },
+  q_pekerjaan_ibu: { label: 'Pekerjaan Ibu', type: 'text', placeholder: 'Sesuaikan dengan keadaan sebenarnya...', info: 'form:mother_job' },
+  q_penghasilan_ayah: { label: 'Penghasilan Ayah', type: 'text', placeholder: 'Sesuaikan dengan keadaan sebenarnya...', info: 'form:father_income' },
+  q_penghasilan_ibu: { label: 'Penghasilan Ibu', type: 'text', placeholder: 'Sesuaikan dengan keadaan sebenarnya...', info: 'form:mother_income' },
   q1: { label: 'Melalui siapa dan dari mana orangtua/wali mengetahui sekolah kami?', type: 'textarea', placeholder: 'Contoh: Dari tetangga, brosur, media sosial...' },
   q2: { label: 'Apa alasan utama memilih sekolah ini?', type: 'textarea', placeholder: 'Jelaskan alasan memilih sekolah ini...' },
   q10: { label: 'Apakah siswa memiliki prestasi akademik/non akademik?', type: 'textarea', placeholder: 'Contoh: Juara kelas, lomba sains, dsb...' },
@@ -37,7 +53,16 @@ export const WAWANCARA_QUESTIONS = {
 };
 
 export const WAWANCARA_SECTIONS = [
-  { key: 'latar', title: 'Latar Belakang', icon: 'clipboard', fields: ['q25', 'q26', 'q1', 'q2', 'q10'] },
+  {
+    key: 'latar',
+    title: 'Latar Belakang',
+    icon: 'clipboard',
+    fields: [
+      'q_alamat', 'q_alamat_real', 'q25', 'q26',
+      'q_pekerjaan_ayah', 'q_pekerjaan_ibu', 'q_penghasilan_ayah', 'q_penghasilan_ibu',
+      'q1', 'q2', 'q10',
+    ],
+  },
   { key: 'kebiasaan', title: 'Kebiasaan & Agama', icon: 'users', fields: ['q3', 'q6', 'q7', 'q8', 'q9', 'q27', 'q27_detail', 'q11', 'q11_detail'] },
   { key: 'perilaku', title: 'Perilaku & Gawai', icon: 'smartphone', fields: ['q12', 'q13', 'q14', 'q15', 'q16', 'q17', 'q18', 'q19', 'q20'] },
   { key: 'komitmen', title: 'Komitmen', icon: 'heart', fields: ['q4', 'q5', 'q21', 'q22', 'q23', 'q24'] },
@@ -63,6 +88,35 @@ export function hitungKelengkapan(map) {
     total: daftar.length,
     persen: daftar.length ? Math.round((terisi.length / daftar.length) * 100) : 0,
   };
+}
+
+// Alamat pendaftar sesuai formulir — pembanding pada pertanyaan wawancara
+export function alamatPendaftar(d) {
+  if (!d) return '-';
+  const bagian = [
+    d.address,
+    d.rt && `RT ${d.rt}`,
+    d.rw && `RW ${d.rw}`,
+    d.village,
+    d.district,
+    d.city,
+    d.province,
+    d.postal_code,
+  ].filter((v) => v && String(v).trim() !== '');
+  return bagian.length ? bagian.join(', ') : '-';
+}
+
+// Isi awal pekerjaan & penghasilan dari data formulir (pewawancara tetap bisa mengubah)
+export function seedJawaban(map, pendaftar) {
+  const next = { ...map };
+  const isi = (no, nilai) => {
+    if (!String(next[no] ?? '').trim() && String(nilai ?? '').trim()) next[no] = String(nilai);
+  };
+  isi('q_pekerjaan_ayah', pendaftar?.father_job);
+  isi('q_pekerjaan_ibu', pendaftar?.mother_job);
+  isi('q_penghasilan_ayah', pendaftar?.father_income);
+  isi('q_penghasilan_ibu', pendaftar?.mother_income);
+  return next;
 }
 
 export function answersToMap(list) {

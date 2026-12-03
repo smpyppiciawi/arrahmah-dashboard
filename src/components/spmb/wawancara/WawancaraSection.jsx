@@ -10,7 +10,7 @@ const ICONS = {
   heart: HeartHandshake,
 };
 
-export default function WawancaraSection({ section, step, answers, onChange, disabled }) {
+export default function WawancaraSection({ section, step, answers, onChange, disabled, pendaftar }) {
   const Icon = ICONS[section.icon] || ClipboardList;
 
   return (
@@ -33,6 +33,7 @@ export default function WawancaraSection({ section, step, answers, onChange, dis
             value={answers[no]}
             onChange={onChange}
             disabled={disabled}
+            pendaftar={pendaftar}
           />
         );
       })}

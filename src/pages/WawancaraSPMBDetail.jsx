@@ -136,6 +136,7 @@ function WawancaraDetailPage() {
             answers={answers}
             onChange={sesi.setJawaban}
             disabled={readOnly}
+            pendaftar={record}
           />
 
           <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
