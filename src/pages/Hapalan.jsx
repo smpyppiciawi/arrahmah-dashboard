@@ -260,8 +260,14 @@ function SetorHapalanTab({ currentUser, readOnly = false }) {
     siswaDiKelas.forEach(s => {
       const tingkat = s.nama_kelas?.charAt(0) || '7';
       const items = hapalanItems.filter(h => h.tingkat === tingkat);
-      const sudah = hapalanSiswaAll.filter(hs => hs.siswa_id === s.id && hs.sudah_hapal);
-      map[s.id] = { total: items.length, sudah: sudah.length, pct: items.length ? Math.round(sudah.length / items.length * 100) : 0 };
+      const itemIds = new Set(items.map(h => h.id));
+      // Hitung per item unik milik tingkat siswa — duplikat/record tingkat lain tidak menggelembungkan persentase
+      const sudahSet = new Set(
+        hapalanSiswaAll
+          .filter(hs => hs.siswa_id === s.id && hs.sudah_hapal && itemIds.has(hs.hapalan_item_id))
+          .map(hs => hs.hapalan_item_id)
+      );
+      map[s.id] = { total: items.length, sudah: sudahSet.size, pct: items.length ? Math.round(sudahSet.size / items.length * 100) : 0 };
     });
     return map;
   }, [siswaDiKelas, hapalanItems, hapalanSiswaAll]);
@@ -385,44 +391,71 @@ function HapalanSiswaDialog({ siswa, hapalanItems, hapalanSiswaAll, currentUser,
   const surahItems = items.filter(h => h.jenis === 'Surah');
   const doaItems = items.filter(h => h.jenis === 'Doa');
 
-  // Map hapalan_item_id -> record
+  // Map hapalan_item_id -> record (bila ada duplikat lama, pakai yang sudah_hapal agar konsisten)
   const hapalanMap = useMemo(() => {
     const m = {};
-    hapalanSiswaAll.filter(hs => hs.siswa_id === siswa.id).forEach(hs => { m[hs.hapalan_item_id] = hs; });
+    hapalanSiswaAll.filter(hs => hs.siswa_id === siswa.id).forEach(hs => {
+      const prev = m[hs.hapalan_item_id];
+      if (!prev || (!prev.sudah_hapal && hs.sudah_hapal)) m[hs.hapalan_item_id] = hs;
+    });
     return m;
   }, [hapalanSiswaAll, siswa.id]);
 
-  const [saving, setSaving] = useState({});
+  // Pilihan ditahan dulu di layar: salah pilih / batal tidak langsung masuk database
+  const [pilihan, setPilihan] = useState(() => {
+    const init = {};
+    Object.entries(hapalanMap).forEach(([itemId, rec]) => { init[itemId] = !!rec.sudah_hapal; });
+    return init;
+  });
+  const [saving, setSaving] = useState(false);
 
-  const handleToggle = async (item) => {
-    const existing = hapalanMap[item.id];
-    setSaving(prev => ({ ...prev, [item.id]: true }));
-    try {
-      if (existing) {
-        await base44.entities.HapalanSiswa.update(existing.id, {
-          sudah_hapal: !existing.sudah_hapal,
-          tanggal_setor: !existing.sudah_hapal ? new Date().toISOString().split('T')[0] : null,
-          validator_id: !existing.sudah_hapal ? currentUser?.id : null,
-          validator_nama: !existing.sudah_hapal ? currentUser?.full_name : null,
-        });
-      } else {
-        await base44.entities.HapalanSiswa.create({
+  const sudahPilih = (itemId) => !!pilihan[itemId];
+  const handleToggle = (item) => setPilihan(p => ({ ...p, [item.id]: !p[item.id] }));
+
+  // Perubahan yang belum disimpan — hanya ini yang akan ditulis ke database
+  const perubahan = useMemo(() => items.filter(item => {
+    const lama = !!hapalanMap[item.id]?.sudah_hapal;
+    return lama !== sudahPilih(item.id);
+  }), [items, hapalanMap, pilihan]);
+
+  const handleSimpan = async () => {
+    if (!perubahan.length || saving) return;
+    setSaving(true);
+    const today = new Date().toISOString().split('T')[0];
+    const baru = [];
+    const ubah = [];
+    perubahan.forEach(item => {
+      const rec = hapalanMap[item.id];
+      const mau = sudahPilih(item.id);
+      if (!rec) {
+        baru.push({
           siswa_id: siswa.id, nis: siswa.nis, nama_siswa: siswa.nama,
           kelas_id: siswa.kelas_id, nama_kelas: siswa.nama_kelas, tingkat,
           hapalan_item_id: item.id, nama_item: item.nama, jenis: item.jenis,
-          sudah_hapal: true,
-          tanggal_setor: new Date().toISOString().split('T')[0],
+          sudah_hapal: true, tanggal_setor: today,
           validator_id: currentUser?.id, validator_nama: currentUser?.full_name,
           tahun_ajaran: activeAcademicYear,
         });
+      } else {
+        ubah.push({
+          id: rec.id, sudah_hapal: mau,
+          tanggal_setor: mau ? today : null,
+          validator_id: mau ? currentUser?.id : null,
+          validator_nama: mau ? currentUser?.full_name : null,
+        });
       }
+    });
+    try {
+      if (baru.length) await base44.entities.HapalanSiswa.bulkCreate(baru);
+      if (ubah.length) await base44.entities.HapalanSiswa.bulkUpdate(ubah);
       onUpdated();
+      onClose();
     } finally {
-      setSaving(prev => ({ ...prev, [item.id]: false }));
+      setSaving(false);
     }
   };
 
-  const totalSudah = Object.values(hapalanMap).filter(hs => hs.sudah_hapal).length;
+  const totalSudah = items.filter(item => sudahPilih(item.id)).length;
   const pct = items.length ? Math.round(totalSudah / items.length * 100) : 0;
 
   return (
@@ -448,9 +481,9 @@ function HapalanSiswaDialog({ siswa, hapalanItems, hapalanSiswaAll, currentUser,
               <div className="space-y-1">
                 {surahItems.map((item, i) => {
                   const rec = hapalanMap[item.id];
-                  const sudah = rec?.sudah_hapal;
+                  const sudah = sudahPilih(item.id);
                   return (
-                    <button key={item.id} type="button" onClick={() => handleToggle(item)} disabled={saving[item.id] || readOnly}
+                    <button key={item.id} type="button" onClick={() => handleToggle(item)} disabled={saving || readOnly}
                       className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border text-left transition ${sudah ? 'bg-green-50 border-green-200' : 'bg-white border-slate-200 hover:border-green-300'}`}>
                       <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 border-2 transition ${sudah ? 'bg-green-500 border-green-500' : 'border-slate-300'}`}>
                         {sudah && <Check className="w-3.5 h-3.5 text-white" />}
@@ -469,9 +502,9 @@ function HapalanSiswaDialog({ siswa, hapalanItems, hapalanSiswaAll, currentUser,
               <div className="space-y-1">
                 {doaItems.map((item, i) => {
                   const rec = hapalanMap[item.id];
-                  const sudah = rec?.sudah_hapal;
+                  const sudah = sudahPilih(item.id);
                   return (
-                    <button key={item.id} type="button" onClick={() => handleToggle(item)} disabled={saving[item.id] || readOnly}
+                    <button key={item.id} type="button" onClick={() => handleToggle(item)} disabled={saving || readOnly}
                       className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border text-left transition ${sudah ? 'bg-purple-50 border-purple-200' : 'bg-white border-slate-200 hover:border-purple-300'}`}>
                       <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 border-2 transition ${sudah ? 'bg-purple-500 border-purple-500' : 'border-slate-300'}`}>
                         {sudah && <Check className="w-3.5 h-3.5 text-white" />}
@@ -485,6 +518,23 @@ function HapalanSiswaDialog({ siswa, hapalanItems, hapalanSiswaAll, currentUser,
             </div>
           )}
           {items.length === 0 && <p className="text-center py-8 text-slate-400 text-sm">Belum ada data hapalan untuk Kelas {tingkat}. Silakan tambahkan di tab Data Hapalan.</p>}
+        </div>
+        <div className="flex items-center justify-between gap-3 pt-3 border-t">
+          <p className="text-xs text-slate-500">
+            {readOnly
+              ? 'Mode lihat saja.'
+              : perubahan.length
+                ? `${perubahan.length} perubahan belum disimpan.`
+                : 'Pilih hapalan yang sudah disetor, lalu tekan Simpan.'}
+          </p>
+          <div className="flex gap-2 shrink-0">
+            <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>Tutup</Button>
+            {!readOnly && (
+              <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={handleSimpan} disabled={!perubahan.length || saving}>
+                {saving ? 'Menyimpan...' : `Simpan (${perubahan.length})`}
+              </Button>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>

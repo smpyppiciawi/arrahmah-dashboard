@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/use-toast";
 import InlinePicker from '@/components/catatan/InlinePicker';
 import { Switch } from "@/components/ui/switch";
-import { Search, AlertTriangle, Lock, Info, ImagePlus, X, Loader2, Check } from "lucide-react";
+import { AlertTriangle, Lock, Info, ImagePlus, X, Loader2, Check } from "lucide-react";
 import { compressImage } from '@/lib/imageCompress';
 import { recomputeRaporForSiswa, isPendingPoin } from '@/lib/raporStatus';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -43,7 +43,6 @@ export default function PelanggaranImprovementFormDialog({ open, onOpenChange, s
   // Pencatatan Kolektif: satu pelanggaran yang sama dicatat untuk banyak siswa dalam 1 kelas
   const [kolektif, setKolektif] = useState(false);
   const [selectedSiswaIds, setSelectedSiswaIds] = useState([]);
-  const [searchKolektif, setSearchKolektif] = useState('');
 
   const isGuru = currentUser?.role === 'guru';
 
@@ -139,7 +138,7 @@ export default function PelanggaranImprovementFormDialog({ open, onOpenChange, s
     });
     setOpenSiswaSearch(false); setSearchSiswa(''); setOpenKodeSearch(false); setSearchKode('');
     setRincianHint('');
-    setKolektif(false); setSelectedSiswaIds([]); setSearchKolektif('');
+    setKolektif(false); setSelectedSiswaIds([]);
     onOpenChange(false);
   };
 
@@ -159,16 +158,6 @@ export default function PelanggaranImprovementFormDialog({ open, onOpenChange, s
       : byKelas;
     return [...list].sort((a, b) => a.nama.localeCompare(b.nama));
   }, [aktifSiswa, filterKelas, searchSiswa]);
-
-  // Daftar pilihan kolektif: seluruh siswa aktif (kelas hanya mempersempit pilihan)
-  const siswaKolektif = useMemo(() => {
-    const byKelas = filterKelas ? aktifSiswa.filter(s => s.kelas_id === filterKelas) : aktifSiswa;
-    const q = (searchKolektif || '').toLowerCase().trim();
-    const list = q
-      ? byKelas.filter(s => s.nama?.toLowerCase().includes(q) || s.nis?.toLowerCase().includes(q) || s.nama_kelas?.toLowerCase().includes(q))
-      : byKelas;
-    return [...list].sort((a, b) => a.nama.localeCompare(b.nama));
-  }, [aktifSiswa, filterKelas, searchKolektif]);
 
   const selectedSiswa = useMemo(() => selectedSiswaIds.map(id => siswaById[id]).filter(Boolean), [selectedSiswaIds, siswaById]);
 
@@ -397,6 +386,23 @@ export default function PelanggaranImprovementFormDialog({ open, onOpenChange, s
               onToggle={() => setOpenSiswaSearch(v => !v)}
               emptyText="Siswa tidak ditemukan"
             >
+              {kolektif && !editing && filteredSiswa.length > 0 && (
+                <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-50 border-b border-slate-200">
+                  <span className="text-xs text-slate-500">{selectedSiswa.length} siswa terpilih</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const semuaTerpilih = filteredSiswa.every(s => selectedSiswaIds.includes(s.id));
+                      setSelectedSiswaIds(semuaTerpilih
+                        ? selectedSiswaIds.filter(id => !filteredSiswa.some(s => s.id === id))
+                        : [...new Set([...selectedSiswaIds, ...filteredSiswa.map(s => s.id)])]);
+                    }}
+                    className="text-xs font-medium text-red-600 hover:underline"
+                  >
+                    {filteredSiswa.every(s => selectedSiswaIds.includes(s.id)) ? 'Batal pilih semua' : `Pilih semua (${filteredSiswa.length})`}
+                  </button>
+                </div>
+              )}
               {filteredSiswa.length > 0 && filteredSiswa.map(s => {
                 const terpilih = kolektif && !editing && selectedSiswaIds.includes(s.id);
                 return (
@@ -421,14 +427,14 @@ export default function PelanggaranImprovementFormDialog({ open, onOpenChange, s
             </InlinePicker>
           </div>
 
-          {/* Mode kolektif: daftar siswa pilihan (semua kelas) + bar siswa terpilih */}
+          {/* Mode kolektif: ringkasan siswa terpilih (pemilihan dilakukan pada kolom pencarian di atas) */}
           {kolektif && !editing && (
             <>
               <div>
                 <Label>Daftar Siswa Pilihan Kolektif <span className="text-xs text-slate-400">({selectedSiswa.length} siswa)</span></Label>
                 <div className="mt-1 border border-red-200 bg-red-50/60 rounded-lg p-2 min-h-[46px]">
                   {selectedSiswa.length === 0 ? (
-                    <p className="text-xs text-slate-500 px-1 py-1">Belum ada siswa dipilih. Gunakan pencarian atau daftar di bawah.</p>
+                    <p className="text-xs text-slate-500 px-1 py-1">Belum ada siswa dipilih. Gunakan kolom pencarian siswa di atas (bisa pilih lebih dari 1).</p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {selectedSiswa.map(s => (
@@ -451,49 +457,6 @@ export default function PelanggaranImprovementFormDialog({ open, onOpenChange, s
                 </div>
               </div>
 
-              <div>
-                <Label>Daftar Siswa <span className="text-xs text-slate-400">(semua kelas — centang siswa yang terkena)</span></Label>
-                <div className="relative mt-1">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <Input className="pl-9 h-9 text-sm" placeholder="Cari nama / NIS / kelas..." value={searchKolektif} onChange={(e) => setSearchKolektif(e.target.value)} />
-                </div>
-                <div className="mt-1.5 border border-slate-200 rounded-lg max-h-56 overflow-y-auto overscroll-contain divide-y divide-slate-100">
-                  {siswaKolektif.length === 0 ? (
-                    <p className="px-3 py-4 text-xs text-slate-400 text-center">Siswa tidak ditemukan.</p>
-                  ) : siswaKolektif.map(s => {
-                    const on = selectedSiswaIds.includes(s.id);
-                    return (
-                      <button
-                        type="button"
-                        key={s.id}
-                        onClick={() => toggleSelectedSiswa(s.id)}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-slate-50"
-                      >
-                        <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${on ? 'bg-red-600 border-red-600' : 'border-slate-300 bg-white'}`}>
-                          {on && <Check className="w-3 h-3 text-white" />}
-                        </span>
-                        <span className="flex-1 min-w-0 text-sm text-slate-700 truncate">{s.nama}</span>
-                        <Badge variant="outline" className="text-[10px] shrink-0">{s.nama_kelas}</Badge>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex items-center justify-between mt-1.5">
-                  <p className="text-xs text-slate-500">{selectedSiswa.length} siswa dipilih</p>
-                  {siswaKolektif.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const allOn = siswaKolektif.every(s => selectedSiswaIds.includes(s.id));
-                        setSelectedSiswaIds(allOn ? [] : [...new Set([...selectedSiswaIds, ...siswaKolektif.map(s => s.id)])]);
-                      }}
-                      className="text-xs font-medium text-red-600 hover:underline"
-                    >
-                      {siswaKolektif.every(s => selectedSiswaIds.includes(s.id)) ? 'Batal pilih semua' : `Pilih semua (${siswaKolektif.length})`}
-                    </button>
-                  )}
-                </div>
-              </div>
             </>
           )}
 
