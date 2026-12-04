@@ -5,6 +5,9 @@ import { Label } from "@/components/ui/label";
 import { CheckCircle, Plus, Trash2, Lock, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/ui/alert-dialog-confirm";
+import KonversiRentangBar from "@/components/nilai/KonversiRentangBar";
+import RerataNilaiBar from "@/components/nilai/RerataNilaiBar";
+import { konversiNilai, validasiKonversi } from '@/lib/nilaiKonversi';
 
 /**
  * Area isian nilai pada dialog Input Nilai Per Kelas.
@@ -13,11 +16,13 @@ import { ConfirmDialog } from "@/components/ui/alert-dialog-confirm";
  * Desktop: tabel gaya Excel — baris judul & kolom Nama Siswa dibekukan (sticky),
  *          hanya area tabel yang bergeser, isian form & tombol aksi tetap terlihat.
  * Mobile : daftar kartu per siswa dengan pilihan Nomor Nilai di atas.
+ * Kontrol rentang konversi sejajar judul daftar; rerata berada di bawah daftar.
  */
 export default function KelasNilaiInputArea({
   isHarianKategori, jenisPenilaian, kelasLabels, kelasNilaiData, kkmPts,
   setNilaiCell, tambahLabel, ubahLabel, hapusLabel,
   activeLabelId, setActiveLabelId, totalTerisi,
+  konversi, setKonversi,
 }) {
   const [pendingKolom, setPendingKolom] = useState(null);
   const [hapusOpen, setHapusOpen] = useState(false);
@@ -28,6 +33,10 @@ export default function KelasNilaiInputArea({
   const isEditable = (id) => !isHarianKategori || activeLabelId === id;
   const tersimpan = kelasNilaiData.filter(i => Object.keys(i.existing).length > 0).length;
   const showTable = kelasNilaiData.length > 0;
+
+  const aktifKonversiUjian = !isHarianKategori && !!konversi?.aktif;
+  const pesanKonversi = validasiKonversi(konversi || {});
+  const labelKategori = isHarianKategori ? 'Nilai Harian' : `Nilai ${jenisPenilaian || 'Ujian'}`;
 
   const mintaAktif = (kolom) => {
     if (!isHarianKategori || isEditable(kolom.id)) return;
@@ -47,11 +56,19 @@ export default function KelasNilaiInputArea({
         ? 'border-emerald-100 bg-emerald-50/60 text-emerald-700'
         : 'border-red-100 bg-red-50/60 text-red-600';
 
-  const tambahButton = (variant = 'outline', extra = '') => (
-    <Button type="button" size="sm" variant={variant} onClick={tambahLabel} className={extra}>
+  const tambahButton = (extra = '') => (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      onClick={tambahLabel}
+      className={`h-[34px] flex-none whitespace-nowrap rounded-lg border-slate-300 bg-slate-100 px-3 text-[11px] font-bold text-slate-700 transition-all hover:bg-slate-200 active:translate-y-px ${extra}`}
+    >
       <Plus className="w-4 h-4 mr-1" /> Tambah Nilai
     </Button>
   );
+
+  const konversiSel = (raw) => (raw === '' || raw === null || raw === undefined ? null : konversiNilai(Number(raw), konversi));
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
@@ -59,14 +76,23 @@ export default function KelasNilaiInputArea({
         <>
           {/* ================= DESKTOP : tabel gaya Excel (nama & judul dibekukan) ================= */}
           <div className="hidden md:flex flex-col flex-1 min-h-0 bg-white">
-            <div className="shrink-0 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-white">
-              <p className="text-sm font-semibold text-slate-700">
-                Daftar Siswa ({kelasNilaiData.length})
-                <span className="ml-2 text-[11px] font-normal text-slate-500">Terisi {totalTerisi} • Tersimpan {tersimpan}</span>
-              </p>
-              {isHarianKategori ? tambahButton() : (
-                <span className="text-[11px] text-slate-500">Nilai {jenisPenilaian || 'Ujian'} — satu kali pelaksanaan</span>
-              )}
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-slate-200 bg-white px-4 py-3 lg:px-6">
+              <div className="min-w-0">
+                <p className="text-sm font-bold leading-tight text-slate-700">
+                  Daftar Siswa ({kelasNilaiData.length})
+                  <span className="ml-2.5 text-[11px] font-normal text-slate-500">Terisi {totalTerisi} • Tersimpan {tersimpan}</span>
+                </p>
+                {!isHarianKategori && (
+                  <p className="mt-0.5 text-[11px] text-slate-500">Nilai {jenisPenilaian || 'Ujian'} — satu kali pelaksanaan</p>
+                )}
+                {konversi?.aktif && pesanKonversi && (
+                  <p className="mt-0.5 text-[11px] font-medium text-red-600">{pesanKonversi}</p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-end gap-3">
+                <KonversiRentangBar konversi={konversi} onChange={setKonversi} />
+                {isHarianKategori && tambahButton()}
+              </div>
             </div>
 
             {isHarianKategori && (
@@ -98,12 +124,11 @@ export default function KelasNilaiInputArea({
                   </div>
                 </div>
               ) : (
-                <div className="shrink-0 px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-3">
+                <div className="shrink-0 flex items-center gap-1.5 border-b border-slate-100 bg-slate-50 px-4 py-2">
                   <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5 text-slate-400" />
                     Semua nilai terkunci. Klik judul kolom atau sel Nilai untuk mulai mengedit.
                   </p>
-                  {tambahButton()}
                 </div>
               )
             )}
@@ -143,6 +168,13 @@ export default function KelasNilaiInputArea({
                         </th>
                       );
                     })}
+                    {aktifKonversiUjian && (
+                      <>
+                        <th className="sticky top-0 z-30 min-w-[78px] border-b border-slate-200 bg-slate-100 px-3 py-2 text-right text-[10px] font-bold tracking-wide text-slate-600">Asli</th>
+                        <th className="sticky top-0 z-30 min-w-[92px] border-b border-slate-200 bg-slate-100 px-3 py-2 text-right text-[10px] font-bold tracking-wide text-slate-600">Konversi</th>
+                        <th className="sticky top-0 z-30 min-w-[78px] border-b border-slate-200 bg-slate-100 px-3 py-2 text-right text-[10px] font-bold tracking-wide text-slate-600">Bulat</th>
+                      </>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -187,6 +219,23 @@ export default function KelasNilaiInputArea({
                           </td>
                         );
                       })}
+                      {aktifKonversiUjian && (() => {
+                        const raw = item.values.ujian ?? item.existing.ujian?.nilai ?? '';
+                        const h = konversiSel(raw);
+                        return (
+                          <>
+                            <td className="border-b border-slate-100 px-3 py-1.5 text-right text-xs font-semibold tabular-nums text-slate-700">
+                              {nilaiTeks(raw)}
+                            </td>
+                            <td className="border-b border-slate-100 px-3 py-1.5 text-right text-xs tabular-nums text-slate-500">
+                              {h ? h.desimal.toFixed(2) : '–'}
+                            </td>
+                            <td className="border-b border-slate-100 px-3 py-1.5 text-right text-xs font-bold tabular-nums">
+                              <span className={h?.diClamp ? 'text-amber-600' : 'text-emerald-600'}>{h ? h.bulat : '–'}</span>
+                            </td>
+                          </>
+                        );
+                      })()}
                     </tr>
                   ))}
                 </tbody>
@@ -199,17 +248,21 @@ export default function KelasNilaiInputArea({
 
           {/* ================= MOBILE ================= */}
           <div className="md:hidden flex flex-col flex-1 min-h-0 max-md:flex-none">
-            <div className="shrink-0 px-4 py-2.5 bg-white border-b border-slate-100 space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-slate-900 leading-tight">Daftar Siswa ({kelasNilaiData.length})</p>
-                  <p className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
-                    Terisi {totalTerisi} • Tersimpan {tersimpan}
-                    {tersimpan > 0 && <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />}
-                  </p>
-                </div>
-                {isHarianKategori && tambahButton('default', 'h-8 bg-amber-500 hover:bg-amber-600 text-white rounded-full px-3 text-xs flex-shrink-0')}
+            <div className="shrink-0 px-4 py-2.5 bg-white border-b border-slate-200 space-y-2">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-slate-900 leading-tight">Daftar Siswa ({kelasNilaiData.length})</p>
+                <p className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
+                  Terisi {totalTerisi} • Tersimpan {tersimpan}
+                  {tersimpan > 0 && <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />}
+                </p>
+                {konversi?.aktif && pesanKonversi && (
+                  <p className="mt-0.5 text-[11px] font-medium text-red-600">{pesanKonversi}</p>
+                )}
               </div>
+
+              <KonversiRentangBar konversi={konversi} onChange={setKonversi} />
+
+              {isHarianKategori && tambahButton('w-full')}
 
               {/* Pilihan kolom Nilai 1..n */}
               {isHarianKategori && kolomList.length > 0 && (
@@ -272,6 +325,7 @@ export default function KelasNilaiInputArea({
                   const kolomAktif = activeKolom;
                   const val = kolomAktif ? (item.values[kolomAktif.id] ?? item.existing[kolomAktif.id]?.nilai ?? '') : '';
                   const saved = kolomAktif ? !!item.existing[kolomAktif.id] : Object.keys(item.existing).length > 0;
+                  const h = aktifKonversiUjian ? konversiSel(item.values.ujian ?? item.existing.ujian?.nilai ?? '') : null;
                   return (
                     <div key={item.siswa_id} className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
@@ -293,6 +347,20 @@ export default function KelasNilaiInputArea({
                           )
                         ) : null}
                       </div>
+                      {/* Konversi ujian: asli, konversi desimal & bulat di samping nilai ujian */}
+                      {h && (
+                        <div className="mt-1.5 flex flex-wrap gap-1 text-[10px] font-semibold">
+                          <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 tabular-nums text-slate-600">
+                            <span className="opacity-60">Asli</span> {nilaiTeks(item.values.ujian ?? item.existing.ujian?.nilai ?? '')}
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 tabular-nums text-slate-500">
+                            <span className="opacity-60">Konv</span> {h.desimal.toFixed(2)}
+                          </span>
+                          <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 tabular-nums ${h.diClamp ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+                            <span className="opacity-60">Bulat</span> {h.bulat}
+                          </span>
+                        </div>
+                      )}
                       {/* Tanpa kolom aktif: seluruh nilai kolom ditampilkan ringkas */}
                       {!kolomAktif && kolomList.length > 0 && (
                         <div className="mt-1.5 flex flex-wrap gap-1">
@@ -317,6 +385,13 @@ export default function KelasNilaiInputArea({
               <p className="px-4 py-2.5 text-[11px] text-slate-400">Nilai maksimal 100. Baris kosong tidak tersimpan; nilai yang sudah ada otomatis diperbarui saat disimpan.</p>
             </div>
           </div>
+
+          <RerataNilaiBar
+            rows={kelasNilaiData}
+            kolomList={kolomList}
+            konversi={konversi}
+            labelKategori={labelKategori}
+          />
         </>
       )}
 

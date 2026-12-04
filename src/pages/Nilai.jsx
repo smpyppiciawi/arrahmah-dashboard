@@ -14,7 +14,6 @@ import PengelolaanNilai from "@/components/nilai/PengelolaanNilai";
 import TkaTab from "@/components/nilai/TkaTab";
 import NilaiCardList from "@/components/nilai/NilaiCardList";
 import KelasNilaiInputArea from "@/components/nilai/KelasNilaiInputArea";
-import KonversiNilaiPanel from "@/components/nilai/KonversiNilaiPanel";
 import NilaiEditSheet from "@/components/nilai/NilaiEditSheet";
 import { KONVERSI_KOSONG, validasiKonversi, konversiNilai, hitungPQ } from '@/lib/nilaiKonversi';
 import PtsTab from "@/components/nilai/PtsTab";
@@ -552,9 +551,9 @@ export default function Nilai() {
                     className="w-[97vw] max-w-[1500px] h-[92dvh] p-0 gap-0 flex flex-col overflow-hidden max-md:w-screen max-md:max-w-none max-md:h-[100dvh] max-md:rounded-none max-md:border-0 max-md:overflow-y-auto max-md:overflow-x-hidden max-md:block"
                     onEscapeKeyDown={(e) => e.preventDefault()}
                   >
-                    <DialogHeader className="shrink-0 px-4 sm:px-6 pt-4 pr-12 pb-2.5 border-b border-slate-200 bg-white text-left">
-                      <DialogTitle className="text-base sm:text-lg">Input Nilai Per Kelas</DialogTitle>
-                      <DialogDescription className="text-[11px] sm:text-xs">
+                    <DialogHeader className="shrink-0 px-4 sm:px-6 pt-4 pr-12 pb-3 border-b border-slate-200 bg-gradient-to-br from-white to-slate-50 text-left">
+                      <DialogTitle className="text-base font-bold tracking-tight text-slate-700 sm:text-[21px]">Input Nilai Per Kelas</DialogTitle>
+                      <DialogDescription className="text-[11px] sm:text-xs text-slate-500">
                         Isian kelas & tombol aksi tetap terlihat. Daftar nilai bisa digeser — kolom Nama Siswa terkunci.
                       </DialogDescription>
                     </DialogHeader>
@@ -624,16 +623,6 @@ export default function Nilai() {
                         </div>
                       </div>
                       </div>
-                      <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-slate-100 bg-white">
-                        <KonversiNilaiPanel
-                          konversi={konversi}
-                          onChange={setKonversi}
-                          rows={kelasNilaiData}
-                          kolomList={isHarianKategori ? kelasLabels : [{ id: 'ujian', text: '' }]}
-                          activeKolomId={isHarianKategori ? (activeLabelId || kelasLabels[0]?.id || null) : 'ujian'}
-                          labelKategori={isHarianKategori ? 'Nilai Harian' : `Nilai Ujian ${kelasFormData.jenis_penilaian || ''}`.trim()}
-                        />
-                      </div>
                       <KelasNilaiInputArea
                         isHarianKategori={isHarianKategori}
                         jenisPenilaian={kelasFormData.jenis_penilaian}
@@ -647,10 +636,12 @@ export default function Nilai() {
                         activeLabelId={activeLabelId}
                         setActiveLabelId={setActiveLabelId}
                         totalTerisi={totalTerisi}
+                        konversi={konversi}
+                        setKonversi={setKonversi}
                       />
                       <div className="shrink-0 px-4 sm:px-6 py-2.5 sm:py-3 border-t border-slate-200 bg-white flex flex-col-reverse gap-2 sm:flex-row sm:justify-end max-md:sticky max-md:bottom-0 max-md:z-20">
                         <Button type="button" variant="outline" onClick={() => setKelasInputOpen(false)} className="w-full h-11 sm:w-auto sm:px-8">Batal</Button>
-                        <Button type="submit" className="w-full h-11 sm:w-auto sm:px-8 bg-amber-500 hover:bg-amber-600 text-white" disabled={totalTerisi === 0 || menyimpanKelas}>
+                        <Button type="submit" className="w-full h-11 sm:w-auto sm:px-8 bg-blue-600 hover:bg-blue-700 text-white shadow-[0_3px_8px_rgba(37,99,235,0.18)] transition-all active:translate-y-px" disabled={totalTerisi === 0 || menyimpanKelas}>
                           {menyimpanKelas ? (
                             <>
                               <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Menyimpan…
