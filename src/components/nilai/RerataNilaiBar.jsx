@@ -29,7 +29,7 @@ export default function RerataNilaiBar({ rows = [], kolomList = [], konversi, la
     : null;
 
   return (
-    <div className="shrink-0 flex flex-wrap items-center justify-start gap-2.5 border-t border-slate-200 bg-white px-4 py-3 sm:justify-end lg:px-6">
+    <div className="flex flex-wrap items-center gap-2">
       <span className="text-[11px] font-semibold text-slate-500">Rerata {labelKategori} — Real</span>
       <div className="flex min-w-[126px] items-center justify-between gap-4 rounded-[9px] border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
         <span>{siap ? 'sebelum konversi' : 'belum dikonversi'}</span>

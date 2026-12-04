@@ -14,6 +14,8 @@ import PengelolaanNilai from "@/components/nilai/PengelolaanNilai";
 import TkaTab from "@/components/nilai/TkaTab";
 import NilaiCardList from "@/components/nilai/NilaiCardList";
 import KelasNilaiInputArea from "@/components/nilai/KelasNilaiInputArea";
+import KelasMetaStrip from "@/components/nilai/KelasMetaStrip";
+import RerataNilaiBar from "@/components/nilai/RerataNilaiBar";
 import NilaiEditSheet from "@/components/nilai/NilaiEditSheet";
 import { KONVERSI_KOSONG, validasiKonversi, konversiNilai, hitungPQ } from '@/lib/nilaiKonversi';
 import PtsTab from "@/components/nilai/PtsTab";
@@ -558,71 +560,17 @@ export default function Nilai() {
                       </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleKelasSubmit} className="flex flex-col flex-1 min-h-0 max-md:flex-none max-md:min-h-0">
-                      <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-slate-100 bg-slate-50/70">
-                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-                        <div>
-                          <Label className="text-xs text-slate-500">Kelas</Label>
-                          <Select value={kelasFormData.kelas_id} onValueChange={handleKelasChange}>
-                            <SelectTrigger className="mt-1"><SelectValue placeholder="Pilih Kelas" /></SelectTrigger>
-                            <SelectContent>{availableKelas.map(k => <SelectItem key={k.id} value={k.id}>{k.nama_kelas}</SelectItem>)}</SelectContent>
-                          </Select>
-                        </div>
-                        <div>
-                          <Label className="text-xs text-slate-500">Mata Pelajaran</Label>
-                          <Select value={kelasFormData.mapel} onValueChange={handleMapelChange}>
-                            <SelectTrigger className="mt-1"><SelectValue placeholder="Pilih" /></SelectTrigger>
-                            <SelectContent>{mapelUntukKelas(kelasFormData.kelas_id).map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-                          </Select>
-                        </div>
-
-                        <div>
-                          <Label className="text-xs text-slate-500">Kategori Nilai</Label>
-                          <Select value={kelasFormData.kategori} onValueChange={(v) => setKelasFormData({...kelasFormData, kategori: v, jenis_penilaian: v === 'Nilai Harian' ? 'Harian' : ''})}>
-                            <SelectTrigger className="mt-1"><SelectValue placeholder="Pilih" /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="Nilai Harian">Nilai Harian</SelectItem>
-                              <SelectItem value="Nilai Ujian">Nilai Ujian</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div>
-                          <Label className="text-xs text-slate-500">Semester (Otomatis)</Label>
-                          <Select value={kelasFormData.semester} onValueChange={(v) => setKelasFormData({...kelasFormData, semester: v})}>
-                            <SelectTrigger className="mt-1"><SelectValue placeholder="Pilih" /></SelectTrigger>
-                            <SelectContent><SelectItem value="Ganjil">Ganjil</SelectItem><SelectItem value="Genap">Genap</SelectItem></SelectContent>
-                          </Select>
-                        </div>
-                        <div>
-                          <Label className="text-xs text-slate-500">KKM (Global)</Label>
-                          <Input type="number" value={kkmPts} disabled className="mt-1 bg-slate-50 font-semibold" />
-                        </div>
-
-                        <div>
-                          <Label className="text-xs text-slate-500">Nama Guru</Label>
-                          <Input value={kelasFormData.nama_guru} disabled placeholder="Otomatis dari Pembelajaran" className="mt-1 bg-slate-50" />
-                        </div>
-                        <div>
-                          <Label className="text-xs text-slate-500">{isHarianKategori ? 'Jenis (Otomatis)' : 'Jenis Penilaian Ujian'}</Label>
-                          {isHarianKategori ? (
-                            <Input value="Harian (per BAB/Materi)" disabled className="mt-1 bg-slate-50" />
-                          ) : (
-                            <Select value={kelasFormData.jenis_penilaian} onValueChange={(v) => setKelasFormData({...kelasFormData, jenis_penilaian: v})}>
-                              <SelectTrigger className="mt-1"><SelectValue placeholder="Pilih" /></SelectTrigger>
-                              <SelectContent>
-                                {['PTS','PAS','US','UP'].map(j => <SelectItem key={j} value={j}>{j === 'US' ? 'US (Ujian Sekolah)' : j === 'UP' ? 'UP (Ujian Praktik)' : j}</SelectItem>)}
-                              </SelectContent>
-                            </Select>
-                          )}
-                        </div>
-                        <div>
-                          <Label className="text-xs text-slate-500">Tahun Ajaran</Label>
-                          <Select value={kelasFormData.tahun_ajaran} onValueChange={(v) => setKelasFormData({...kelasFormData, tahun_ajaran: v})}>
-                            <SelectTrigger className="mt-1"><SelectValue placeholder="Pilih" /></SelectTrigger>
-                            <SelectContent>{[...new Set(kelasList.map(k => k.tahun_ajaran).filter(Boolean))].map(ta => <SelectItem key={ta} value={ta}>{ta}</SelectItem>)}</SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      </div>
+                      <KelasMetaStrip
+                        kelasFormData={kelasFormData}
+                        setKelasFormData={setKelasFormData}
+                        handleKelasChange={handleKelasChange}
+                        handleMapelChange={handleMapelChange}
+                        availableKelas={availableKelas}
+                        mapelUntukKelas={mapelUntukKelas}
+                        kelasList={kelasList}
+                        kkmPts={kkmPts}
+                        isHarianKategori={isHarianKategori}
+                      />
                       <KelasNilaiInputArea
                         isHarianKategori={isHarianKategori}
                         jenisPenilaian={kelasFormData.jenis_penilaian}
@@ -639,15 +587,25 @@ export default function Nilai() {
                         konversi={konversi}
                         setKonversi={setKonversi}
                       />
-                      <div className="shrink-0 px-4 sm:px-6 py-2.5 sm:py-3 border-t border-slate-200 bg-white flex flex-col-reverse gap-2 sm:flex-row sm:justify-end max-md:sticky max-md:bottom-0 max-md:z-20">
-                        <Button type="button" variant="outline" onClick={() => setKelasInputOpen(false)} className="w-full h-11 sm:w-auto sm:px-8">Batal</Button>
-                        <Button type="submit" className="w-full h-11 sm:w-auto sm:px-8 bg-blue-600 hover:bg-blue-700 text-white shadow-[0_3px_8px_rgba(37,99,235,0.18)] transition-all active:translate-y-px" disabled={totalTerisi === 0 || menyimpanKelas}>
-                          {menyimpanKelas ? (
-                            <>
-                              <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Menyimpan…
-                            </>
-                          ) : `Simpan Nilai Terisi (${totalTerisi})`}
-                        </Button>
+                      <div className="shrink-0 px-4 sm:px-6 py-2.5 border-t border-slate-200 bg-white max-md:sticky max-md:bottom-0 max-md:z-20">
+                        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                          <RerataNilaiBar
+                            rows={kelasNilaiData}
+                            kolomList={isHarianKategori ? kelasLabels : [{ id: 'ujian', text: '' }]}
+                            konversi={konversi}
+                            labelKategori={isHarianKategori ? 'Nilai Harian' : `Nilai ${kelasFormData.jenis_penilaian || 'Ujian'}`}
+                          />
+                          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-shrink-0 sm:items-center">
+                            <Button type="button" variant="outline" onClick={() => setKelasInputOpen(false)} className="w-full h-10 sm:w-auto sm:px-6">Batal</Button>
+                            <Button type="submit" className="w-full h-10 sm:w-auto sm:px-6 bg-blue-600 hover:bg-blue-700 text-white shadow-[0_3px_8px_rgba(37,99,235,0.18)] transition-all active:translate-y-px" disabled={totalTerisi === 0 || menyimpanKelas}>
+                              {menyimpanKelas ? (
+                                <>
+                                  <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Menyimpan…
+                                </>
+                              ) : `Simpan Nilai Terisi (${totalTerisi})`}
+                            </Button>
+                          </div>
+                        </div>
                       </div>
                     </form>
                   </DialogContent>

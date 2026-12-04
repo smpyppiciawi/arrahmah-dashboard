@@ -6,7 +6,6 @@ import { CheckCircle, Plus, Trash2, Lock, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/ui/alert-dialog-confirm";
 import KonversiRentangBar from "@/components/nilai/KonversiRentangBar";
-import RerataNilaiBar from "@/components/nilai/RerataNilaiBar";
 import { konversiNilai, validasiKonversi } from '@/lib/nilaiKonversi';
 
 /**
@@ -36,7 +35,6 @@ export default function KelasNilaiInputArea({
 
   const aktifKonversiUjian = !isHarianKategori && !!konversi?.aktif;
   const pesanKonversi = validasiKonversi(konversi || {});
-  const labelKategori = isHarianKategori ? 'Nilai Harian' : `Nilai ${jenisPenilaian || 'Ujian'}`;
 
   const mintaAktif = (kolom) => {
     if (!isHarianKategori || isEditable(kolom.id)) return;
@@ -385,13 +383,6 @@ export default function KelasNilaiInputArea({
               <p className="px-4 py-2.5 text-[11px] text-slate-400">Nilai maksimal 100. Baris kosong tidak tersimpan; nilai yang sudah ada otomatis diperbarui saat disimpan.</p>
             </div>
           </div>
-
-          <RerataNilaiBar
-            rows={kelasNilaiData}
-            kolomList={kolomList}
-            konversi={konversi}
-            labelKategori={labelKategori}
-          />
         </>
       )}
 
