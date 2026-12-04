@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { fetchAllNilai } from '@/lib/nilaiLoad';
 import NilaiLoading from '@/components/nilai/NilaiLoading';
-import { FORMAT_NILAI_AKHIR, nilaiAkhirRapor, nilaiAkhirIjazah, rerataHarian, rerataUjian } from '@/lib/nilaiAkhir';
+import { FORMAT_NILAI_AKHIR, nilaiAkhirRapor, nilaiAkhirIjazah, rerataHarian, rerataUjian, rerataHarianReal, rerataUjianReal } from '@/lib/nilaiAkhir';
 
 const BISA_ATUR_FORMAT = ['admin'];
 
@@ -91,6 +91,8 @@ export default function PengelolaanNilai({ userRole = 'guru' }) {
       const fmt = (v) => v !== null ? Math.round(v * 10) / 10 : null;
       const rataHarian = fmt(rerataHarian(item.rows));
       const rataUjian = fmt(rerataUjian(item.rows));
+      const rataHarianReal = fmt(rerataHarianReal(item.rows));
+      const rataUjianReal = fmt(rerataUjianReal(item.rows));
       const rataPTS = fmt(rerataUjian(item.rows, ['PTS']));
       const rataUSUP = fmt(rerataUjian(item.rows, ['US', 'UP']));
 
@@ -100,7 +102,7 @@ export default function PengelolaanNilai({ userRole = 'guru' }) {
 
       return {
         ...item,
-        rataHarian, rataUjian, rataPTS, rataUSUP,
+        rataHarian, rataUjian, rataPTS, rataUSUP, rataHarianReal, rataUjianReal,
         nilaiAkhirRapor: nilaiAkhirRaporV,
         nilaiAkhirIjazah: nilaiAkhirIjazahV,
         tuntas,
@@ -116,11 +118,11 @@ export default function PengelolaanNilai({ userRole = 'guru' }) {
 
   const handleExportCSV = () => {
     if (nilaiAkhirData.length === 0) return;
-    const headers = ['No', 'NIS', 'Nama Siswa', 'Kelas', 'Mapel', 'Rata Harian', 'Rata Ujian', 'Nilai Akhir Rapor',
+    const headers = ['No', 'NIS', 'Nama Siswa', 'Kelas', 'Mapel', 'Rerata Harian (Konversi)', 'Rerata Ujian (Konversi)', 'Rerata Harian Real', 'Rerata Ujian Real', 'Nilai Akhir Rapor',
       ...(isGenap9 ? ['Rata US/UP', 'Nilai Akhir Ijazah'] : []), 'Ketuntasan', 'Format'];
     const rows = nilaiAkhirData.map((r, i) => [
       i + 1, r.nis, r.nama_siswa, r.nama_kelas, r.mapel,
-      r.rataHarian ?? '-', r.rataUjian ?? '-', r.nilaiAkhirRapor ?? '-',
+      r.rataHarian ?? '-', r.rataUjian ?? '-', r.rataHarianReal ?? '-', r.rataUjianReal ?? '-', r.nilaiAkhirRapor ?? '-',
       ...(isGenap9 ? [r.rataUSUP ?? '-', r.nilaiAkhirIjazah ?? '-'] : []),
       r.tuntas ? 'Tuntas' : 'Belum Tuntas', `Format ${formatAktif}`
     ]);
@@ -183,6 +185,7 @@ export default function PengelolaanNilai({ userRole = 'guru' }) {
             <Calculator className="w-5 h-5" /> Pengelolaan & Nilai Akhir
           </CardTitle>
           <p className="text-sm text-slate-500">Hitung nilai akhir otomatis sesuai Format {formatAktif} ({FORMAT_NILAI_AKHIR[formatAktif].label})</p>
+          <p className="text-xs text-slate-400 mt-1">Rerata &amp; Nilai Akhir dihitung dari nilai konversi tersimpan (hasil pembulatan). Kolom Real adalah nilai asli sebelum konversi.</p>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
@@ -318,6 +321,9 @@ export default function PengelolaanNilai({ userRole = 'guru' }) {
                         <p className={`text-sm font-bold tabular-nums ${row.nilaiAkhirRapor !== null && row.nilaiAkhirRapor >= row.kkm ? 'text-emerald-700' : row.nilaiAkhirRapor !== null ? 'text-red-600' : 'text-slate-400'}`}>{row.nilaiAkhirRapor ?? '-'}</p>
                       </div>
                     </div>
+                    <p className="text-[10px] text-slate-400">
+                      Real (belum konversi) — Harian: {row.rataHarianReal ?? '-'} · Ujian: {row.rataUjianReal ?? '-'}
+                    </p>
                     <div className="flex items-center gap-2 flex-wrap">
                       {isGenap9 && (
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${row.nilaiAkhirIjazah !== null ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-400'}`}>
@@ -340,8 +346,10 @@ export default function PengelolaanNilai({ userRole = 'guru' }) {
                       <TableHead>NIS</TableHead>
                       <TableHead>Nama Siswa</TableHead>
                       <TableHead>Mapel</TableHead>
-                      <TableHead className="text-center">Rata Harian</TableHead>
-                      <TableHead className="text-center">Rata Ujian</TableHead>
+                      <TableHead className="text-center">Rerata Harian</TableHead>
+                      <TableHead className="text-center">Rerata Ujian</TableHead>
+                      <TableHead className="text-center text-slate-400">Harian Real</TableHead>
+                      <TableHead className="text-center text-slate-400">Ujian Real</TableHead>
                       <TableHead className="text-center font-bold text-indigo-700">Nilai Akhir Rapor</TableHead>
                       {isGenap9 && <TableHead className="text-center font-bold text-amber-700">Nilai Ijazah</TableHead>}
                       <TableHead className="text-center">Status</TableHead>
@@ -356,6 +364,8 @@ export default function PengelolaanNilai({ userRole = 'guru' }) {
                         <TableCell><Badge className="bg-purple-100 text-purple-700 border-0 text-xs">{row.mapel}</Badge></TableCell>
                         <TableCell className="text-center">{valCell(row.rataHarian, row.kkm)}</TableCell>
                         <TableCell className="text-center">{valCell(row.rataUjian, row.kkm)}</TableCell>
+                        <TableCell className="text-center text-slate-400">{row.rataHarianReal ?? '-'}</TableCell>
+                        <TableCell className="text-center text-slate-400">{row.rataUjianReal ?? '-'}</TableCell>
                         <TableCell className="text-center">
                           <span className={`px-2 py-1 rounded-lg text-sm font-bold ${row.nilaiAkhirRapor !== null && row.nilaiAkhirRapor >= row.kkm ? 'bg-emerald-100 text-emerald-700' : row.nilaiAkhirRapor !== null ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-400'}`}>
                             {row.nilaiAkhirRapor ?? '-'}

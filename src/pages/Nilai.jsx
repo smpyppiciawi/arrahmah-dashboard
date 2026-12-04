@@ -14,7 +14,9 @@ import PengelolaanNilai from "@/components/nilai/PengelolaanNilai";
 import TkaTab from "@/components/nilai/TkaTab";
 import NilaiCardList from "@/components/nilai/NilaiCardList";
 import KelasNilaiInputArea from "@/components/nilai/KelasNilaiInputArea";
+import KonversiNilaiPanel from "@/components/nilai/KonversiNilaiPanel";
 import NilaiEditSheet from "@/components/nilai/NilaiEditSheet";
+import { KONVERSI_KOSONG, validasiKonversi, konversiNilai, hitungPQ } from '@/lib/nilaiKonversi';
 import PtsTab from "@/components/nilai/PtsTab";
 import PtsGuruView from "@/components/nilai/PtsGuruView";
 import { useToast } from "@/components/ui/use-toast";
@@ -59,6 +61,7 @@ export default function Nilai() {
   });
   const [kelasNilaiData, setKelasNilaiData] = useState([]);
   const [kelasLabels, setKelasLabels] = useState([]);
+  const [konversi, setKonversi] = useState(KONVERSI_KOSONG);
   const [activeLabelId, setActiveLabelId] = useState(null);
   const labelCounterRef = useRef(0);
   const queryClient = useQueryClient();
@@ -236,7 +239,8 @@ export default function Nilai() {
       jenis_penilaian: isHarian ? 'Harian' : formData.jenis_penilaian,
       kompetensi_bab: labelHarian,
       label: labelHarian,
-      nilai: Number(formData.nilai), kkm: kkmPts, tahun_ajaran: formData.tahun_ajaran || activeAcademicYear || '',
+      nilai: Number(formData.nilai), nilai_asli: Number(formData.nilai), nilai_konversi: Number(formData.nilai),
+      kkm: kkmPts, tahun_ajaran: formData.tahun_ajaran || activeAcademicYear || '',
     };
     if (editingData) updateMutation.mutate({ id: editingData.id, data: payload });
     else createMutation.mutate(payload);
@@ -257,7 +261,10 @@ export default function Nilai() {
     const numNilai = Number(batasiNilai(nilai) || 0);
     updateMutation.mutate({
       id: sheetRow.id,
-      data: { ...sheetRow, nilai: numNilai, status_ketuntasan: numNilai >= kkmPts ? 'Tuntas' : 'Belum Tuntas' }
+      data: {
+        ...sheetRow, nilai: numNilai, nilai_asli: numNilai, nilai_konversi: numNilai,
+        status_ketuntasan: numNilai >= kkmPts ? 'Tuntas' : 'Belum Tuntas',
+      }
     });
     setSheetRow(null);
   };
@@ -296,7 +303,8 @@ export default function Nilai() {
       const existing = {};
       existingForCombo.filter(n => n.siswa_id === s.id).forEach(n => {
         const lid = isHarianKategori ? (n.kompetensi_bab || n.label || 'Nilai Harian') : 'ujian';
-        existing[lid] = { id: n.id, nilai: n.nilai };
+        // Tampilkan nilai ASLI saat isian dibuka kembali agar konversi tidak berlapis.
+        existing[lid] = { id: n.id, nilai: (typeof n.nilai_asli === 'number' ? n.nilai_asli : n.nilai) };
       });
       return { siswa_id: s.id, nis: s.nis, nama_siswa: s.nama, nama_kelas: kelas?.nama_kelas || '', values: {}, existing };
     }));
@@ -354,6 +362,12 @@ export default function Nilai() {
       toast({ title: 'Jenis Penilaian wajib dipilih', description: 'Pilih jenis Nilai Ujian (PTS/PAS/US/UP) sebelum menyimpan.', variant: 'destructive' });
       return;
     }
+    const pesanKonversi = validasiKonversi(konversi);
+    if (pesanKonversi) {
+      toast({ title: 'Rentang konversi belum valid', description: pesanKonversi, variant: 'destructive' });
+      return;
+    }
+    const pqKonversi = konversi.aktif ? hitungPQ(konversi) : null;
     const finalTahunAjaran = kelasFormData.tahun_ajaran || activeAcademicYear || '';
     const namaGuruFinal = kelasFormData.nama_guru || namaGuruPengampu(kelasFormData.kelas_id, kelasFormData.mapel);
     // Kolom Nilai Harian = label bebas per BAB/materi; Nilai Ujian = satu kolom saja (1 kali pelaksanaan)
@@ -399,7 +413,11 @@ export default function Nilai() {
         const targetId = server?.id || existingRec?.id || null;
         if (targetId && usedTarget.has(targetId)) continue;
         if (targetId) usedTarget.add(targetId);
-        const status = Number(c.nilai) >= kkmPts ? 'Tuntas' : 'Belum Tuntas';
+        // Nilai asli disimpan di nilai_asli; field nilai berisi hasil pembulatan konversi
+        // (nilai efektif yang dipakai Pengelolaan, Buku Induk & ketuntasan).
+        const hasilKonversi = konversi.aktif ? konversiNilai(c.nilai, konversi) : null;
+        const nilaiEfektif = hasilKonversi ? hasilKonversi.bulat : Number(c.nilai);
+        const status = nilaiEfektif >= kkmPts ? 'Tuntas' : 'Belum Tuntas';
         const payload = {
           kategori: kelasFormData.kategori,
           jenis_penilaian: isHarianKategori ? 'Harian' : kelasFormData.jenis_penilaian,
@@ -408,7 +426,16 @@ export default function Nilai() {
           kelas_id: kelasFormData.kelas_id, nama_kelas: c.row.nama_kelas,
           semester: kelasFormData.semester, tahun_ajaran: finalTahunAjaran,
           kkm: kkmPts, nama_guru: namaGuruFinal,
-          nilai: Number(c.nilai), status_ketuntasan: status,
+          nilai: nilaiEfektif,
+          nilai_asli: Number(c.nilai),
+          nilai_konversi: nilaiEfektif,
+          nilai_konversi_desimal: hasilKonversi ? hasilKonversi.desimal : Number(c.nilai),
+          konversi: hasilKonversi && pqKonversi ? {
+            asli_min: Number(konversi.asliMin), asli_max: Number(konversi.asliMax),
+            target_min: Number(konversi.targetMin), target_max: Number(konversi.targetMax),
+            p: Number(pqKonversi.p.toFixed(6)), q: Number(pqKonversi.q.toFixed(6)),
+          } : null,
+          status_ketuntasan: status,
         };
         if (targetId) toUpdate.push({ id: targetId, ...payload });
         else toCreate.push({
@@ -424,6 +451,7 @@ export default function Nilai() {
       setKelasFormData({ kelas_id: '', mapel: '', kategori: '', jenis_penilaian: '', semester: semesterAktif, tahun_ajaran: activeAcademicYear || '', nama_guru: '' });
       setKelasLabels([]);
       setKelasNilaiData([]);
+      setKonversi(KONVERSI_KOSONG);
     } catch (err) {
       console.error('Simpan nilai per kelas gagal:', err);
       toast({ title: 'Gagal menyimpan nilai', description: `${pesanError(err)} — isian Anda tetap utuh, silakan klik Simpan lagi.`, variant: 'destructive' });
@@ -595,6 +623,16 @@ export default function Nilai() {
                           </Select>
                         </div>
                       </div>
+                      </div>
+                      <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-slate-100 bg-white">
+                        <KonversiNilaiPanel
+                          konversi={konversi}
+                          onChange={setKonversi}
+                          rows={kelasNilaiData}
+                          kolomList={isHarianKategori ? kelasLabels : [{ id: 'ujian', text: '' }]}
+                          activeKolomId={isHarianKategori ? (activeLabelId || kelasLabels[0]?.id || null) : 'ujian'}
+                          labelKategori={isHarianKategori ? 'Nilai Harian' : `Nilai Ujian ${kelasFormData.jenis_penilaian || ''}`.trim()}
+                        />
                       </div>
                       <KelasNilaiInputArea
                         isHarianKategori={isHarianKategori}
@@ -856,6 +894,7 @@ export default function Nilai() {
                       setKelasFormData({ kelas_id: '', mapel: '', kategori: '', jenis_penilaian: '', semester: semesterAktif, tahun_ajaran: activeAcademicYear || '', nama_guru: '' });
                       setKelasLabels([]);
                       setKelasNilaiData([]);
+                      setKonversi(KONVERSI_KOSONG);
                       setKelasInputOpen(true);
                     }}
                   >

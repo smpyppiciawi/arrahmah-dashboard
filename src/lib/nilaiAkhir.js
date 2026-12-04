@@ -14,9 +14,13 @@ const JENIS_UJIAN = ['PTS', 'PAS', 'US', 'UP'];
 export const isJenisHarian = (j) => JENIS_HARIAN.includes(j);
 export const isJenisUjian = (j) => JENIS_UJIAN.includes(j);
 
-const rata = (arr) => (arr.length > 0 ? arr.reduce((s, r) => s + (r.nilai ?? 0), 0) / arr.length : null);
+// nilai = nilai efektif (hasil pembulatan konversi bila ada); nilai_asli = nilai real sebelum konversi
+const nilaiEfektif = (r) => r.nilai ?? 0;
+const nilaiReal = (r) => (typeof r.nilai_asli === 'number' ? r.nilai_asli : (r.nilai ?? 0));
 
-// Rerata Nilai Harian (seluruh entri per BAB/materi)
+const rata = (arr, pick = nilaiEfektif) => (arr.length > 0 ? arr.reduce((s, r) => s + pick(r), 0) / arr.length : null);
+
+// Rerata Nilai Harian (seluruh entri per BAB/materi) — memakai nilai konversi
 export function rerataHarian(rows) {
   return rata(rows.filter(r => isJenisHarian(r.jenis_penilaian)));
 }
@@ -24,6 +28,15 @@ export function rerataHarian(rows) {
 // Rerata Nilai Ujian (PTS/PAS/US/UP); jenisFilter opsional, contoh ['PTS'] untuk Kelas 9 Genap
 export function rerataUjian(rows, jenisFilter = null) {
   return rata(rows.filter(r => isJenisUjian(r.jenis_penilaian) && (!jenisFilter || jenisFilter.includes(r.jenis_penilaian))));
+}
+
+// Rerata REAL (belum dikonversi) — pembanding di Pengelolaan
+export function rerataHarianReal(rows) {
+  return rata(rows.filter(r => isJenisHarian(r.jenis_penilaian)), nilaiReal);
+}
+
+export function rerataUjianReal(rows, jenisFilter = null) {
+  return rata(rows.filter(r => isJenisUjian(r.jenis_penilaian) && (!jenisFilter || jenisFilter.includes(r.jenis_penilaian))), nilaiReal);
 }
 
 // Nilai Akhir Rapor = bobot% × Rerata Nilai Harian + bobot% × Rerata Nilai Ujian, dibulatkan ke atas.

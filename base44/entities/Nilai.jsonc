@@ -62,7 +62,44 @@
       "description": "Label BAB/materi Nilai Harian (teks bebas per guru); kosong untuk Nilai Ujian"
     },
     "nilai": {
-      "type": "number"
+      "type": "number",
+      "description": "Nilai efektif yang dipakai seluruh sistem (Pengelolaan, Buku Induk, ketuntasan). Berisi hasil pembulatan konversi bila nilai dikonversi, atau nilai asli bila tidak dikonversi."
+    },
+    "nilai_asli": {
+      "type": "number",
+      "description": "Nilai real yang diketik guru sebelum konversi. Kosong pada record lama \u2014 nilai pada field nilai dianggap nilai asli."
+    },
+    "nilai_konversi": {
+      "type": "number",
+      "description": "Hasil pembulatan konversi rentang. Sama dengan nilai bila tidak dikonversi. Menandai record sudah dikonversi."
+    },
+    "nilai_konversi_desimal": {
+      "type": "number",
+      "description": "Hasil konversi dua angka desimal untuk pratinjau dan audit"
+    },
+    "konversi": {
+      "type": "object",
+      "description": "Parameter rentang konversi yang dipakai saat nilai disimpan",
+      "properties": {
+        "asli_min": {
+          "type": "number"
+        },
+        "asli_max": {
+          "type": "number"
+        },
+        "target_min": {
+          "type": "number"
+        },
+        "target_max": {
+          "type": "number"
+        },
+        "p": {
+          "type": "number"
+        },
+        "q": {
+          "type": "number"
+        }
+      }
     },
     "kkm": {
       "type": "number",
