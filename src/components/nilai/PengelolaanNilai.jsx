@@ -185,7 +185,7 @@ export default function PengelolaanNilai({ userRole = 'guru' }) {
             <Calculator className="w-5 h-5" /> Pengelolaan & Nilai Akhir
           </CardTitle>
           <p className="text-sm text-slate-500">Hitung nilai akhir otomatis sesuai Format {formatAktif} ({FORMAT_NILAI_AKHIR[formatAktif].label})</p>
-          <p className="text-xs text-slate-400 mt-1">Rerata &amp; Nilai Akhir dihitung dari nilai konversi tersimpan (hasil pembulatan). Kolom Real adalah nilai asli sebelum konversi.</p>
+          <p className="text-xs text-slate-400 mt-1">Rerata &amp; Nilai Akhir memakai nilai konversi bila konversi diaktifkan saat input; bila tidak, memakai nilai asli guru. Nilai asli tetap tersimpan di riwayat input. Kolom Real adalah pembanding nilai asli.</p>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">

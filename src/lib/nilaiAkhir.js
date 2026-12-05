@@ -1,3 +1,5 @@
+import { nilaiEfektifRecord } from '@/lib/nilaiKonversi';
+
 // Pustaka rumus Nilai Akhir (Menu Nilai > Pengelolaan & Analisis)
 // 3 format pembobotan, saling eksklusif — hanya 1 aktif secara global (PengaturanAplikasi.format_nilai_akhir).
 // Nilai Akhir Rapor dibulatkan ke atas (ceil).
@@ -14,8 +16,8 @@ const JENIS_UJIAN = ['PTS', 'PAS', 'US', 'UP'];
 export const isJenisHarian = (j) => JENIS_HARIAN.includes(j);
 export const isJenisUjian = (j) => JENIS_UJIAN.includes(j);
 
-// nilai = nilai efektif (hasil pembulatan konversi bila ada); nilai_asli = nilai real sebelum konversi
-const nilaiEfektif = (r) => r.nilai ?? 0;
+// Nilai efektif: konversi bila record dikonversi, selain itu nilai asli guru.
+const nilaiEfektif = (r) => nilaiEfektifRecord(r) ?? 0;
 const nilaiReal = (r) => (typeof r.nilai_asli === 'number' ? r.nilai_asli : (r.nilai ?? 0));
 
 const rata = (arr, pick = nilaiEfektif) => (arr.length > 0 ? arr.reduce((s, r) => s + pick(r), 0) / arr.length : null);

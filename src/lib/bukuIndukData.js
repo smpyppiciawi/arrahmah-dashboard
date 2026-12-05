@@ -1,4 +1,5 @@
 import { base44 } from '@/api/base44Client';
+import { nilaiEfektifRecord } from '@/lib/nilaiKonversi';
 
 const BULAN_TA = [
   { m: 7, label: 'Jul' }, { m: 8, label: 'Agu' }, { m: 9, label: 'Sep' }, { m: 10, label: 'Okt' },
@@ -46,10 +47,12 @@ export function computeJenjangList(siswa, activeAcademicYear) {
 function aggregateNilai(nilaiRecs, arsipRecs, jenjang) {
   const acc = {};
   [...(arsipRecs || []), ...(nilaiRecs || [])].forEach((r) => {
-    if (r?.nilai == null || !r.tahun_ajaran || !r.semester || !r.mapel) return;
+    // Leger memakai nilai efektif: konversi bila ada, selain itu nilai asli guru.
+    const v = nilaiEfektifRecord(r);
+    if (v == null || !r.tahun_ajaran || !r.semester || !r.mapel) return;
     const k = `${r.tahun_ajaran}|${r.semester}|${r.mapel}`;
     if (!acc[k]) acc[k] = { sum: 0, count: 0 };
-    acc[k].sum += r.nilai;
+    acc[k].sum += v;
     acc[k].count += 1;
   });
   const mapelSet = new Set(Object.keys(acc).map((k) => k.split('|')[2]));

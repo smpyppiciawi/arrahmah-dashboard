@@ -55,3 +55,20 @@ export function konversiNilai(nilai, k) {
 // Nilai real asli — record lama tanpa nilai_asli memakai field nilai.
 export const nilaiAsliDari = (row) =>
   (typeof row?.nilai_asli === 'number' ? row.nilai_asli : row?.nilai);
+
+/**
+ * Nilai yang DIPAKAI laporan (Pengelolaan Nilai Akhir, Rapor Cetak, Buku Induk, PTS):
+ * - record yang dikonversi  -> nilai konversi (hasil pembulatan)
+ * - record tanpa konversi   -> nilai asli yang diketik guru
+ * Nilai asli tetap tersimpan di nilai_asli untuk riwayat input guru.
+ * Mengembalikan null bila record belum punya nilai sama sekali.
+ */
+export function nilaiEfektifRecord(row) {
+  if (!row) return null;
+  const konv = typeof row.nilai_konversi === 'number' ? row.nilai_konversi : null;
+  const asli = typeof row.nilai_asli === 'number' ? row.nilai_asli : null;
+  const dikonversi = !!row.konversi || (konv !== null && asli !== null && konv !== asli);
+  if (dikonversi && konv !== null) return konv;
+  if (asli !== null) return asli;
+  return typeof row.nilai === 'number' ? row.nilai : null;
+}

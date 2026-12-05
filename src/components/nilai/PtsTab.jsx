@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/lib/AuthContext';
 import { buatRaporPtsPdf, buatLeggerPtsPdf, formatTanggalIndo, muatAsetKop } from '@/lib/ptsPdf';
 import { normalisasiNama } from '@/lib/mapelTemplate';
+import { nilaiEfektifRecord } from '@/lib/nilaiKonversi';
 import { cariGuruByNama, namaPegawaiLengkap } from '@/lib/guruUtils';
 import PtsPreviewDialog from '@/components/nilai/PtsPreviewDialog';
 import PemetaanMapelDialog from '@/components/nilai/PemetaanMapelDialog';
@@ -163,9 +164,9 @@ export default function PtsTab({ nilaiList, siswaList, kelasList, availableKelas
       }
       const rec = bySiswa.get(n.siswa_id);
       if (!rec.byRow.has(row.label)) rec.byRow.set(row.label, { nilai: [] });
-      if (n.nilai !== null && n.nilai !== undefined && n.nilai !== '') {
-        rec.byRow.get(row.label).nilai.push(Number(n.nilai));
-      }
+      // Rapor PTS memakai nilai efektif: konversi bila aktif, selain itu nilai asli.
+      const nilaiPakai = nilaiEfektifRecord(n);
+      if (nilaiPakai !== null) rec.byRow.get(row.label).nilai.push(nilaiPakai);
     });
 
     const hasil = [];
@@ -265,7 +266,8 @@ export default function PtsTab({ nilaiList, siswaList, kelasList, availableKelas
       if (!idx.has(key)) idx.set(key, new Map());
       const m = idx.get(key);
       if (!m.has(n.siswa_id)) m.set(n.siswa_id, []);
-      if (n.nilai !== null && n.nilai !== undefined && n.nilai !== '') m.get(n.siswa_id).push(Number(n.nilai));
+      const nilaiPakai = nilaiEfektifRecord(n);
+      if (nilaiPakai !== null) m.get(n.siswa_id).push(nilaiPakai);
     });
     return idx;
   }, [ptsRecords]);

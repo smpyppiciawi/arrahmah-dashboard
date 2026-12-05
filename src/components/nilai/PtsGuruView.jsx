@@ -9,6 +9,7 @@ import { Search, Trophy, Table2, User, Users, ListChecks } from 'lucide-react';
 import { useWaliKelas } from '@/hooks/useWaliKelas';
 import { fetchNilai } from '@/lib/nilaiLoad';
 import PaginationBar from '@/components/appui/PaginationBar';
+import { nilaiEfektifRecord } from '@/lib/nilaiKonversi';
 import PillTabs from '@/components/appui/PillTabs';
 import PtsStatusGuruView from '@/components/nilai/PtsStatusGuruView';
 import PtsStatusMapelView from '@/components/nilai/PtsStatusMapelView';
@@ -70,8 +71,9 @@ export default function PtsGuruView({ activeAcademicYear }) {
       const key = `${n.kelas_id}__${n.mapel}`;
       if (!idx.has(key)) idx.set(key, new Map());
       const m = idx.get(key);
-      if (n.nilai === null || n.nilai === undefined || n.nilai === '') return;
-      m.set(n.siswa_id, [...(m.get(n.siswa_id) || []), Number(n.nilai)]);
+      const nilaiPakai = nilaiEfektifRecord(n);
+      if (nilaiPakai === null) return;
+      m.set(n.siswa_id, [...(m.get(n.siswa_id) || []), nilaiPakai]);
     });
     return idx;
   }, [recordsSemua]);
@@ -141,7 +143,8 @@ export default function PtsGuruView({ activeAcademicYear }) {
       if (!bySiswa.has(n.siswa_id)) bySiswa.set(n.siswa_id, new Map());
       const m = bySiswa.get(n.siswa_id);
       if (!m.has(n.mapel)) m.set(n.mapel, []);
-      if (n.nilai !== null && n.nilai !== undefined && n.nilai !== '') m.get(n.mapel).push(Number(n.nilai));
+      const nilaiPakai = nilaiEfektifRecord(n);
+      if (nilaiPakai !== null) m.get(n.mapel).push(nilaiPakai);
     });
 
     const list = siswaAktif
