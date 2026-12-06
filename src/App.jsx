@@ -36,6 +36,7 @@ import FinalisasiSPMB from './pages/FinalisasiSPMB';
 import RekonsiliasiData from './pages/RekonsiliasiData';
 import Agenda from './pages/Agenda';
 import CatatanKeuangan from './pages/CatatanKeuangan';
+import InputNilaiKelas from './pages/InputNilaiKelas';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -198,6 +199,11 @@ const AuthenticatedApp = () => {
       <Route path="/CatatanKeuangan" element={
         isAuthenticated
           ? <LayoutWrapper currentPageName="CatatanKeuangan"><CatatanKeuangan /></LayoutWrapper>
+          : <Navigate to="/Masuk" replace />
+      } />
+      <Route path="/InputNilaiKelas" element={
+        isAuthenticated
+          ? <LayoutWrapper currentPageName="Nilai"><InputNilaiKelas /></LayoutWrapper>
           : <Navigate to="/Masuk" replace />
       } />
 

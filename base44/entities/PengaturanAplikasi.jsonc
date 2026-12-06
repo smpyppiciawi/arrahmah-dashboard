@@ -44,6 +44,26 @@
       "default": 1,
       "description": "Format Nilai Akhir yang aktif (GLOBAL seluruh sekolah, hanya 1 yang aktif): 1 = 70% Rerata Nilai Harian + 30% Rerata Nilai Ujian; 2 = 75% + 25%; 3 = 60% + 40%. Nilai Akhir Rapor dibulatkan ke atas."
     },
+    "semester_ganjil_mulai": {
+      "type": "number",
+      "default": 7,
+      "description": "Bulan mulai Semester Ganjil (1-12). Dipakai sistem untuk menentukan semester aktif secara otomatis."
+    },
+    "semester_ganjil_selesai": {
+      "type": "number",
+      "default": 12,
+      "description": "Bulan selesai Semester Ganjil (1-12)."
+    },
+    "semester_genap_mulai": {
+      "type": "number",
+      "default": 1,
+      "description": "Bulan mulai Semester Genap (1-12)."
+    },
+    "semester_genap_selesai": {
+      "type": "number",
+      "default": 6,
+      "description": "Bulan selesai Semester Genap (1-12)."
+    },
     "notif_siswa_absensi": {
       "type": "boolean",
       "default": true,

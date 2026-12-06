@@ -26,6 +26,7 @@ import NotifikasiGatewayCard from '@/components/pengaturan/NotifikasiGatewayCard
 import AntiDedupMonitorCard from '@/components/pengaturan/AntiDedupMonitorCard';
 import AbsensiDedupMonitorCard from '@/components/pengaturan/AbsensiDedupMonitorCard';
 import MenuSpmbCard from '@/components/pengaturan/MenuSpmbCard';
+import RentangSemesterFields from '@/components/pengaturan/RentangSemesterFields';
 
 export default function Pengaturan() {
   const { user: currentUser } = useAuth();
@@ -245,6 +246,8 @@ export default function Pengaturan() {
                   </Button>
                 </div>
               )}
+
+              <RentangSemesterFields pengaturan={pengaturan} isAdmin={isAdmin} />
             </CardContent>
           </Card>
 

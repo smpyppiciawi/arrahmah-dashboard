@@ -1,0 +1,415 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, Loader2, Users } from 'lucide-react';
+import { useToast } from "@/components/ui/use-toast";
+import { useAuth } from '@/lib/AuthContext';
+import { useActiveAcademicYear } from '@/context/ActiveAcademicYearContext';
+import { fetchNilai } from '@/lib/nilaiLoad';
+import KelasMetaStrip from "@/components/nilai/KelasMetaStrip";
+import KelasNilaiInputArea from "@/components/nilai/KelasNilaiInputArea";
+import RerataNilaiBar from "@/components/nilai/RerataNilaiBar";
+import { KONVERSI_KOSONG, validasiKonversi, konversiNilai, hitungPQ } from '@/lib/nilaiKonversi';
+import { semesterAktifSekarang, semesterTerkunci as hitungSemesterTerkunci } from '@/lib/semesterAktif';
+
+// Daftar mapel lama — hanya dipakai sebagai cadangan jika data Mapel kosong
+const MAPEL_FALLBACK = [
+  "PAI", "Bahasa Indonesia", "Matematika", "IPA", "IPS",
+  "Bahasa Inggris", "PJOK", "Seni Musik", "Seni Rupa",
+  "Akidah Akhlak", "BTAQ"
+];
+
+const JENIS_HARIAN = ['Harian', 'Ulangan Harian', 'Tugas', 'Praktik'];
+
+/**
+ * Halaman Input Nilai Per Kelas (sebelumnya berupa popup).
+ * Fungsi & fitur sama: isian kelas, kolom Nilai Harian per BAB, konversi rentang,
+ * rerata, serta simpan massal. Hanya tampilannya yang menjadi halaman penuh.
+ */
+export default function InputNilaiKelas() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { activeAcademicYear, pengaturan } = useActiveAcademicYear();
+
+  const semesterAktif = semesterAktifSekarang(pengaturan);
+  const kkmPts = Number(pengaturan?.kkm_pts) || 75;
+
+  const [kelasFormData, setKelasFormData] = useState({
+    kelas_id: '', mapel: '', kategori: '', jenis_penilaian: '',
+    semester: semesterAktif, tahun_ajaran: activeAcademicYear || '', nama_guru: ''
+  });
+  const [kelasLabels, setKelasLabels] = useState([]);
+  const [kelasNilaiData, setKelasNilaiData] = useState([]);
+  const [konversi, setKonversi] = useState(KONVERSI_KOSONG);
+  const [activeLabelId, setActiveLabelId] = useState(null);
+  const [menyimpan, setMenyimpan] = useState(false);
+  const labelCounterRef = useRef(0);
+  const lastComboRef = useRef('');
+
+  const userRole = user?.role || 'guru';
+  const isGuruRole = userRole === 'guru';
+  const canEdit = ['admin', 'guru', 'tu', 'kepsek', 'operator'].includes(userRole);
+
+  const { data: siswaList = [] } = useQuery({ queryKey: ['siswa'], queryFn: () => base44.entities.Siswa.filter({ status: 'Aktif' }) });
+  const { data: kelasList = [] } = useQuery({ queryKey: ['kelas'], queryFn: () => base44.entities.Kelas.list('nama_kelas') });
+  const { data: guruList = [] } = useQuery({ queryKey: ['guru'], queryFn: () => base44.entities.Guru.list('nama'), staleTime: 60000 });
+  const { data: mapelList = [] } = useQuery({ queryKey: ['mapel'], queryFn: () => base44.entities.Mapel.list('nama'), staleTime: 60000 });
+
+  const guruData = guruList.find(g => g.email === user?.email);
+
+  const { data: pembelajaranGuru = [] } = useQuery({
+    queryKey: ['pembelajaran-guru', guruData?.id],
+    queryFn: () => base44.entities.Pembelajaran.filter({ guru_id: guruData?.id }),
+    enabled: isGuruRole && !!guruData?.id,
+    staleTime: 60000,
+  });
+  const { data: pembelajaranAll = [] } = useQuery({
+    queryKey: ['pembelajaran-list-pts'],
+    queryFn: () => base44.entities.Pembelajaran.list(),
+    enabled: !isGuruRole,
+    staleTime: 300000,
+  });
+
+  const assignedKelasIds = isGuruRole ? [...new Set(pembelajaranGuru.map(p => p.kelas_id))] : [];
+  const assignedMapel = isGuruRole ? [...new Set(pembelajaranGuru.map(p => p.mapel))] : [];
+  const availableKelas = isGuruRole ? kelasList.filter(k => assignedKelasIds.includes(k.id)) : kelasList;
+  const daftarMapel = [...new Set(mapelList.map(m => m?.nama).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const mapelTersedia = daftarMapel.length > 0 ? daftarMapel : MAPEL_FALLBACK;
+
+  const mapelUntukKelas = (kelasId) => {
+    if (!isGuruRole) return mapelTersedia;
+    if (!kelasId) return assignedMapel;
+    return [...new Set(pembelajaranGuru.filter(p => p.kelas_id === kelasId).map(p => p.mapel))];
+  };
+
+  const namaGuruPengampu = (kelasId, mapel) => {
+    if (isGuruRole) return guruData?.nama || '';
+    const p = pembelajaranAll.find(x => x.kelas_id === kelasId && x.mapel === mapel);
+    return p?.nama_guru || '';
+  };
+
+  const isHarianKategori = kelasFormData.kategori === 'Nilai Harian';
+  const tahunTerpilih = kelasFormData.tahun_ajaran || activeAcademicYear || '';
+  const semesterTerkunci = hitungSemesterTerkunci(pengaturan, tahunTerpilih, activeAcademicYear);
+  const comboReady = !!kelasFormData.kelas_id && !!kelasFormData.mapel && !!kelasFormData.kategori
+    && (isHarianKategori || !!kelasFormData.jenis_penilaian);
+
+  // Default tahun ajaran mengikuti tahun ajaran aktif
+  useEffect(() => {
+    if (!activeAcademicYear) return;
+    setKelasFormData(prev => ({ ...prev, tahun_ajaran: prev.tahun_ajaran || activeAcademicYear }));
+  }, [activeAcademicYear]);
+
+  // Semester yang belum aktif tidak boleh dipakai
+  useEffect(() => {
+    if (semesterTerkunci && kelasFormData.semester === semesterTerkunci) {
+      setKelasFormData(prev => ({ ...prev, semester: semesterAktif }));
+    }
+  }, [semesterTerkunci, semesterAktif]);
+
+  const comboKey = [kelasFormData.kategori, kelasFormData.jenis_penilaian, kelasFormData.kelas_id, kelasFormData.mapel, kelasFormData.semester, tahunTerpilih].join('|');
+
+  const { data: existingForCombo = [], isFetching: memuatNilai } = useQuery({
+    queryKey: ['nilai-kelas-input', comboKey],
+    queryFn: () => fetchNilai({
+      kelas_id: kelasFormData.kelas_id,
+      mapel: kelasFormData.mapel,
+      jenis_penilaian: isHarianKategori ? { $in: JENIS_HARIAN } : kelasFormData.jenis_penilaian,
+      semester: kelasFormData.semester,
+      tahun_ajaran: tahunTerpilih,
+    }),
+    enabled: comboReady,
+    staleTime: 30000,
+  });
+
+  // Susun daftar siswa + nilai tersimpan setiap kombinasi berubah
+  useEffect(() => {
+    if (!comboReady) {
+      lastComboRef.current = '';
+      setKelasLabels([]);
+      setKelasNilaiData([]);
+      setActiveLabelId(null);
+      return;
+    }
+    if (memuatNilai) return;
+    const samaCombo = comboKey === lastComboRef.current;
+    if (!samaCombo) {
+      lastComboRef.current = comboKey;
+      const labelServer = [...new Set(existingForCombo.map(n => (n.kompetensi_bab || n.label || 'Nilai Harian')))];
+      setKelasLabels(isHarianKategori ? labelServer.map(t => ({ id: t, text: t })) : []);
+    }
+    const kelas = kelasList.find(k => k.id === kelasFormData.kelas_id);
+    const roster = siswaList.filter(s => s.kelas_id === kelasFormData.kelas_id).sort((a, b) => a.nama.localeCompare(b.nama));
+    setKelasNilaiData(prev => roster.map(s => {
+      // Pertahankan isian yang sedang diketik bila kombinasi tidak berubah
+      if (samaCombo) {
+        const lama = prev.find(x => x.siswa_id === s.id);
+        if (lama) return lama;
+      }
+      const existing = {};
+      existingForCombo.filter(n => n.siswa_id === s.id).forEach(n => {
+        const lid = isHarianKategori ? (n.kompetensi_bab || n.label || 'Nilai Harian') : 'ujian';
+        existing[lid] = { id: n.id, nilai: (typeof n.nilai_asli === 'number' ? n.nilai_asli : n.nilai) };
+      });
+      return { siswa_id: s.id, nis: s.nis, nama_siswa: s.nama, nama_kelas: kelas?.nama_kelas || '', values: {}, existing };
+    }));
+  }, [comboKey, comboReady, memuatNilai, existingForCombo, siswaList, kelasList, isHarianKategori, kelasFormData.kelas_id]);
+
+  // Kolom Nilai Harian terkunci sampai salah satu kolom dipilih
+  useEffect(() => {
+    if (isHarianKategori && !kelasLabels.some(l => l.id === activeLabelId)) {
+      setActiveLabelId(null);
+    }
+  }, [kelasLabels, activeLabelId, isHarianKategori]);
+
+  const handleKelasChange = (kelasId) => {
+    setKelasFormData(prev => ({ ...prev, kelas_id: kelasId, mapel: '', nama_guru: '' }));
+  };
+
+  const handleMapelChange = (mapel) => {
+    setKelasFormData(prev => ({ ...prev, mapel, nama_guru: namaGuruPengampu(prev.kelas_id, mapel) }));
+  };
+
+  const tambahLabel = () => {
+    labelCounterRef.current += 1;
+    const id = `baru${labelCounterRef.current}`;
+    setKelasLabels(prev => [...prev, { id, text: '' }]);
+    setActiveLabelId(id);
+  };
+  const ubahLabel = (id, text) => setKelasLabels(prev => prev.map(l => l.id === id ? { ...l, text } : l));
+  const hapusLabel = (id) => {
+    if (kelasNilaiData.some(r => r.existing[id])) {
+      toast({ title: 'Kolom tidak bisa dihapus', description: 'Kolom ini sudah punya nilai tersimpan. Hapus lewat daftar nilai terlebih dahulu.', variant: 'destructive' });
+      return;
+    }
+    setKelasLabels(prev => prev.filter(l => l.id !== id));
+    setKelasNilaiData(prev => prev.map(r => { const v = { ...r.values }; delete v[id]; return { ...r, values: v }; }));
+  };
+  // Batas nilai 0–100
+  const batasiNilai = (nilai) => {
+    if (nilai === '' || nilai === null || nilai === undefined) return '';
+    const num = Number(nilai);
+    if (isNaN(num)) return '';
+    return String(Math.min(100, Math.max(0, num)));
+  };
+  const setNilaiCell = (siswaId, labelId, nilai) => setKelasNilaiData(prev => prev.map(r => r.siswa_id === siswaId ? { ...r, values: { ...r.values, [labelId]: batasiNilai(nilai) } } : r));
+
+  const kolomAktif = isHarianKategori ? kelasLabels : [{ id: 'ujian', text: '' }];
+  const totalTerisi = kelasNilaiData.reduce((s, r) => s + kolomAktif.filter(k => r.values[k.id] !== '' && r.values[k.id] != null).length, 0);
+
+  const pesanError = (err) => err?.response?.data?.detail || err?.message || 'Terjadi kesalahan pada server';
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!kelasFormData.kelas_id || !kelasFormData.mapel || !kelasFormData.kategori) {
+      toast({ title: 'Lengkapi data', description: 'Kelas, Mata Pelajaran & Kategori Nilai wajib dipilih.', variant: 'destructive' });
+      return;
+    }
+    if (!isHarianKategori && !kelasFormData.jenis_penilaian) {
+      toast({ title: 'Jenis Penilaian wajib dipilih', description: 'Pilih jenis Nilai Ujian (PTS/PAS/US/UP) sebelum menyimpan.', variant: 'destructive' });
+      return;
+    }
+    const pesanKonversi = validasiKonversi(konversi);
+    if (pesanKonversi) {
+      toast({ title: 'Rentang konversi belum valid', description: pesanKonversi, variant: 'destructive' });
+      return;
+    }
+    const pqKonversi = konversi.aktif ? hitungPQ(konversi) : null;
+    const finalTahunAjaran = tahunTerpilih;
+    const namaGuruFinal = kelasFormData.nama_guru || namaGuruPengampu(kelasFormData.kelas_id, kelasFormData.mapel);
+    // Kolom Nilai Harian = label bebas per BAB/materi; Nilai Ujian = satu kolom saja
+    const kolom = (isHarianKategori ? kelasLabels : [{ id: 'ujian', label: '' }])
+      .map(k => ({ id: k.id, label: isHarianKategori ? String(k.text || '').trim() : '' }));
+    if (isHarianKategori && (kolom.length === 0 || kolom.some(k => !k.label))) {
+      toast({ title: 'Label belum lengkap', description: 'Isi label setiap kolom Nilai Harian (contoh: Nilai BAB 1) atau hapus kolom yang kosong.', variant: 'destructive' });
+      return;
+    }
+    const cells = [];
+    for (const k of kolom) {
+      for (const row of kelasNilaiData) {
+        const v = row.values[k.id];
+        if (v === '' || v === null || v === undefined) continue;
+        cells.push({ row, k, nilai: Number(v) });
+      }
+    }
+    if (!cells.length) {
+      toast({ title: 'Tidak ada nilai terisi', description: 'Isi nilai siswa yang ingin disimpan — sel kosong dilewati.', variant: 'destructive' });
+      return;
+    }
+    setMenyimpan(true);
+    try {
+      // Guard anti simpan ganda: cek ulang keberadaan record kombinasi sama di server.
+      let existingServer = [];
+      try {
+        existingServer = await base44.entities.Nilai.filter({
+          kelas_id: kelasFormData.kelas_id, mapel: kelasFormData.mapel,
+          jenis_penilaian: isHarianKategori ? 'Harian' : kelasFormData.jenis_penilaian,
+          semester: kelasFormData.semester, tahun_ajaran: finalTahunAjaran,
+        });
+      } catch (guardErr) {
+        console.error('Pemeriksaan server gagal, lanjut dengan data klien:', guardErr);
+      }
+      const byKeyServer = new Map(existingServer.map(n => [`${n.siswa_id}|${n.kompetensi_bab || ''}`, n]));
+      const toCreate = [], toUpdate = [];
+      const usedTarget = new Set();
+      for (const c of cells) {
+        const key = `${c.row.siswa_id}|${c.k.label}`;
+        const server = byKeyServer.get(key);
+        const existingRec = c.row.existing[c.k.id];
+        const targetId = server?.id || existingRec?.id || null;
+        if (targetId && usedTarget.has(targetId)) continue;
+        if (targetId) usedTarget.add(targetId);
+        const hasilKonversi = konversi.aktif ? konversiNilai(c.nilai, konversi) : null;
+        const nilaiEfektif = hasilKonversi ? hasilKonversi.bulat : Number(c.nilai);
+        const status = nilaiEfektif >= kkmPts ? 'Tuntas' : 'Belum Tuntas';
+        const payload = {
+          kategori: kelasFormData.kategori,
+          jenis_penilaian: isHarianKategori ? 'Harian' : kelasFormData.jenis_penilaian,
+          mapel: kelasFormData.mapel,
+          kompetensi_bab: c.k.label, label: c.k.label,
+          kelas_id: kelasFormData.kelas_id, nama_kelas: c.row.nama_kelas,
+          semester: kelasFormData.semester, tahun_ajaran: finalTahunAjaran,
+          kkm: kkmPts, nama_guru: namaGuruFinal,
+          nilai: nilaiEfektif,
+          nilai_asli: Number(c.nilai),
+          nilai_konversi: nilaiEfektif,
+          nilai_konversi_desimal: hasilKonversi ? hasilKonversi.desimal : Number(c.nilai),
+          konversi: hasilKonversi && pqKonversi ? {
+            asli_min: Number(konversi.asliMin), asli_max: Number(konversi.asliMax),
+            target_min: Number(konversi.targetMin), target_max: Number(konversi.targetMax),
+            p: Number(pqKonversi.p.toFixed(6)), q: Number(pqKonversi.q.toFixed(6)),
+          } : null,
+          status_ketuntasan: status,
+        };
+        if (targetId) toUpdate.push({ id: targetId, ...payload });
+        else toCreate.push({ ...payload, siswa_id: c.row.siswa_id, nis: c.row.nis, nama_siswa: c.row.nama_siswa });
+      }
+      if (toCreate.length) await base44.entities.Nilai.bulkCreate(toCreate);
+      if (toUpdate.length) await base44.entities.Nilai.bulkUpdate(toUpdate);
+      queryClient.invalidateQueries({ queryKey: ['nilai'] });
+      queryClient.invalidateQueries({ queryKey: ['nilai-kelas-input'] });
+      toast({ title: 'Nilai tersimpan', description: `${toCreate.length} nilai baru, ${toUpdate.length} nilai diperbarui.` });
+      navigate('/Nilai');
+    } catch (err) {
+      console.error('Simpan nilai per kelas gagal:', err);
+      toast({ title: 'Gagal menyimpan nilai', description: `${pesanError(err)} — isian Anda tetap utuh, silakan klik Simpan lagi.`, variant: 'destructive' });
+    } finally {
+      setMenyimpan(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-[calc(100dvh-8.5rem)] flex-col bg-slate-50 lg:h-screen lg:min-h-0 lg:overflow-hidden">
+      {/* App bar: kembali ke daftar nilai */}
+      <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur sm:px-5 sm:py-2.5">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => navigate('/Nilai')}
+            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            title="Kembali ke daftar nilai"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="hidden text-sm font-semibold sm:inline">Kembali</span>
+          </button>
+          <div className="min-w-0 flex-1 border-l border-slate-200 pl-2.5">
+            <h1 className="truncate text-sm font-bold leading-tight text-slate-800 sm:text-base">Input Nilai Per Kelas</h1>
+            <p className="truncate text-[11px] text-slate-500">
+              TA {tahunTerpilih || '-'} • Semester {kelasFormData.semester || '-'}
+              {isGuruRole && guruData?.nama ? ` • ${guruData.nama}` : ''}
+            </p>
+          </div>
+          {memuatNilai && comboReady && (
+            <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Memuat…
+            </span>
+          )}
+        </div>
+      </header>
+
+      <form id="form-input-nilai-kelas" onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col max-md:flex-none">
+        <KelasMetaStrip
+          kelasFormData={kelasFormData}
+          setKelasFormData={setKelasFormData}
+          handleKelasChange={handleKelasChange}
+          handleMapelChange={handleMapelChange}
+          availableKelas={availableKelas}
+          mapelUntukKelas={mapelUntukKelas}
+          kelasList={kelasList}
+          kkmPts={kkmPts}
+          isHarianKategori={isHarianKategori}
+          semesterTerkunci={semesterTerkunci}
+        />
+
+        {!canEdit && (
+          <div className="m-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+            Akun Anda tidak memiliki akses menginput nilai.
+          </div>
+        )}
+
+        {isGuruRole && assignedKelasIds.length === 0 && (
+          <div className="m-4 rounded-xl border border-slate-200 bg-white px-4 py-6 text-center">
+            <p className="font-medium text-slate-700">Belum ada penugasan pembelajaran</p>
+            <p className="mt-1 text-sm text-slate-400">Hubungi admin untuk penugasan mapel & kelas.</p>
+          </div>
+        )}
+
+        {!comboReady ? (
+          <div className="m-4 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center">
+            <Users className="mx-auto mb-2 h-8 w-8 text-slate-300" />
+            <p className="text-sm font-semibold text-slate-700">Pilih kelas, mata pelajaran & kategori nilai</p>
+            <p className="mt-1 text-xs text-slate-500">Daftar siswa dan kolom nilai akan tampil otomatis setelah pilihan lengkap.</p>
+          </div>
+        ) : comboReady && !memuatNilai && kelasNilaiData.length === 0 ? (
+          <div className="m-4 rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
+            Belum ada siswa aktif di kelas ini.
+          </div>
+        ) : (
+          <KelasNilaiInputArea
+            isHarianKategori={isHarianKategori}
+            jenisPenilaian={kelasFormData.jenis_penilaian}
+            kelasLabels={kelasLabels}
+            kelasNilaiData={kelasNilaiData}
+            kkmPts={kkmPts}
+            setNilaiCell={setNilaiCell}
+            tambahLabel={tambahLabel}
+            ubahLabel={ubahLabel}
+            hapusLabel={hapusLabel}
+            activeLabelId={activeLabelId}
+            setActiveLabelId={setActiveLabelId}
+            totalTerisi={totalTerisi}
+            konversi={konversi}
+            setKonversi={setKonversi}
+          />
+        )}
+
+        {/* Footer: rerata + satu-satunya tombol simpan */}
+        <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-2.5 max-md:sticky max-md:bottom-16 max-md:z-20 sm:px-6">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <RerataNilaiBar
+              rows={kelasNilaiData}
+              kolomList={kolomAktif}
+              konversi={konversi}
+              labelKategori={isHarianKategori ? 'Nilai Harian' : `Nilai ${kelasFormData.jenis_penilaian || 'Ujian'}`}
+            />
+            <Button
+              type="submit"
+              className="h-10 w-full bg-blue-600 text-white shadow-[0_3px_8px_rgba(37,99,235,0.18)] transition-all hover:bg-blue-700 active:translate-y-px sm:w-auto sm:px-6"
+              disabled={!canEdit || totalTerisi === 0 || menyimpan}
+            >
+              {menyimpan ? (
+                <>
+                  <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Menyimpan…
+                </>
+              ) : `Simpan Nilai${totalTerisi > 0 ? ` (${totalTerisi})` : ''}`}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}

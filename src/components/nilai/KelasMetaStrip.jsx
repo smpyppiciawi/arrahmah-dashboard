@@ -17,9 +17,11 @@ const Field = ({ label, width, children }) => (
 export default function KelasMetaStrip({
   kelasFormData, setKelasFormData, handleKelasChange, handleMapelChange,
   availableKelas, mapelUntukKelas, kelasList, kkmPts, isHarianKategori,
+  semesterTerkunci = null,
 }) {
   const trigger = "mt-0 h-8 text-xs";
   const input = "mt-0 h-8 text-xs";
+  const opsiTahun = [...new Set([...kelasList.map(k => k.tahun_ajaran).filter(Boolean), kelasFormData.tahun_ajaran].filter(Boolean))].sort().reverse();
 
   return (
     <div className="shrink-0 border-b border-slate-100 bg-slate-50/70 px-4 sm:px-5 py-2">
@@ -61,17 +63,22 @@ export default function KelasMetaStrip({
           )}
         </Field>
 
-        <Field label="Semester" width="w-[100px]">
+        <Field label="Semester" width="w-[118px]">
           <Select value={kelasFormData.semester} onValueChange={(v) => setKelasFormData({ ...kelasFormData, semester: v })}>
-            <SelectTrigger className={trigger}><SelectValue placeholder="Pilih" /></SelectTrigger>
-            <SelectContent><SelectItem value="Ganjil">Ganjil</SelectItem><SelectItem value="Genap">Genap</SelectItem></SelectContent>
+            <SelectTrigger className={trigger} title={semesterTerkunci ? `Semester ${semesterTerkunci} belum aktif` : 'Semester aktif'}>
+              <SelectValue placeholder="Pilih" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Ganjil" disabled={semesterTerkunci === 'Ganjil'}>Ganjil{semesterTerkunci === 'Ganjil' ? ' (belum aktif)' : ''}</SelectItem>
+              <SelectItem value="Genap" disabled={semesterTerkunci === 'Genap'}>Genap{semesterTerkunci === 'Genap' ? ' (belum aktif)' : ''}</SelectItem>
+            </SelectContent>
           </Select>
         </Field>
 
         <Field label="Tahun Ajaran" width="w-[110px]">
           <Select value={kelasFormData.tahun_ajaran} onValueChange={(v) => setKelasFormData({ ...kelasFormData, tahun_ajaran: v })}>
             <SelectTrigger className={trigger}><SelectValue placeholder="Pilih" /></SelectTrigger>
-            <SelectContent>{[...new Set(kelasList.map(k => k.tahun_ajaran).filter(Boolean))].map(ta => <SelectItem key={ta} value={ta}>{ta}</SelectItem>)}</SelectContent>
+            <SelectContent>{opsiTahun.map(ta => <SelectItem key={ta} value={ta}>{ta}</SelectItem>)}</SelectContent>
           </Select>
         </Field>
 
