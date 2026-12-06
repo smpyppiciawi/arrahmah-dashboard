@@ -1,0 +1,99 @@
+import React from 'react';
+import { Loader2, TableProperties } from 'lucide-react';
+
+const fmt = (v) => (typeof v === 'number' && !Number.isNaN(v) ? String(Math.round(v * 100) / 100) : '–');
+
+/**
+ * Tabel Mode Lihat Nilai (hanya baca): seluruh Nilai Harian & Nilai Ujian yang sudah
+ * diinput untuk kelas + mapel terpilih, ditutup kolom Nilai Akhir Rapor.
+ */
+export default function ModeLihatNilaiKelas({ hasil, memuat, kkm = 75 }) {
+  const kolomHarian = hasil?.kolomHarian || [];
+  const kolomUjian = hasil?.kolomUjian || [];
+  const rows = hasil?.rows || [];
+
+  if (memuat) {
+    return (
+      <div className="flex flex-1 items-center justify-center gap-2 py-16 text-sm text-slate-400">
+        <Loader2 className="h-4 w-4 animate-spin" /> Memuat seluruh nilai…
+      </div>
+    );
+  }
+
+  if (!rows.length) {
+    return (
+      <div className="m-4 rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
+        Belum ada siswa aktif di kelas ini.
+      </div>
+    );
+  }
+
+  const kosong = kolomHarian.length === 0 && kolomUjian.length === 0;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-1.5 text-[11px] text-slate-500">
+        <span className="flex items-center gap-1.5 font-semibold text-slate-600">
+          <TableProperties className="h-3.5 w-3.5 text-blue-500" /> Seluruh nilai yang sudah diinput
+        </span>
+        <span className={`rounded-full px-2 py-0.5 font-semibold ${hasil?.konversiAktif ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>
+          {hasil?.konversiAktif ? 'Nilai Konversi' : 'Nilai Asli'}
+        </span>
+      </div>
+
+      {kosong ? (
+        <div className="m-4 rounded-2xl border border-dashed border-slate-300 px-4 py-10 text-center text-sm text-slate-500">
+          Belum ada nilai yang diinput untuk kelas &amp; mata pelajaran ini.
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto">
+          <table className="w-full min-w-max border-collapse text-xs">
+            <thead className="sticky top-0 z-10 bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
+              <tr>
+                <th rowSpan={2} className="border border-slate-200 px-2 py-1.5 text-center font-semibold">No</th>
+                <th rowSpan={2} className="border border-slate-200 px-2 py-1.5 text-center font-semibold">NIS</th>
+                <th rowSpan={2} className="border border-slate-200 px-2 py-1.5 text-left font-semibold">Nama Siswa</th>
+                {kolomHarian.length > 0 && (
+                  <th colSpan={kolomHarian.length} className="border border-slate-200 px-2 py-1.5 text-center font-bold text-emerald-700">Nilai Harian</th>
+                )}
+                {kolomUjian.length > 0 && (
+                  <th colSpan={kolomUjian.length} className="border border-slate-200 px-2 py-1.5 text-center font-bold text-indigo-700">Nilai Ujian</th>
+                )}
+                <th rowSpan={2} className="border border-slate-200 px-2 py-1.5 text-center font-semibold">Nilai Akhir</th>
+              </tr>
+              <tr>
+                {kolomHarian.map(k => (
+                  <th key={`h-${k}`} className="border border-slate-200 px-2 py-1.5 text-center font-medium normal-case">{k}</th>
+                ))}
+                {kolomUjian.map(j => (
+                  <th key={`u-${j}`} className="border border-slate-200 px-2 py-1.5 text-center font-medium">{j}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={r.siswa_id} className={i % 2 ? 'bg-slate-50/60' : 'bg-white'}>
+                  <td className="border border-slate-200 px-2 py-1.5 text-center tabular-nums text-slate-400">{i + 1}</td>
+                  <td className="border border-slate-200 px-2 py-1.5 text-center tabular-nums text-slate-500">{r.nis || '-'}</td>
+                  <td className="border border-slate-200 px-2 py-1.5 font-medium text-slate-700">{r.nama}</td>
+                  {kolomHarian.map(k => (
+                    <td key={`h-${r.siswa_id}-${k}`} className="border border-slate-200 px-2 py-1.5 text-center tabular-nums text-slate-700">{fmt(r.harian?.[k])}</td>
+                  ))}
+                  {kolomUjian.map(j => (
+                    <td key={`u-${r.siswa_id}-${j}`} className="border border-slate-200 px-2 py-1.5 text-center tabular-nums text-slate-700">{fmt(r.ujian?.[j])}</td>
+                  ))}
+                  <td className={`border border-slate-200 px-2 py-1.5 text-center font-bold tabular-nums ${
+                    r.nilaiAkhir === null || r.nilaiAkhir === undefined ? 'text-slate-300'
+                      : r.nilaiAkhir >= kkm ? 'text-emerald-700' : 'text-red-600'
+                  }`}>
+                    {r.nilaiAkhir === null || r.nilaiAkhir === undefined ? '–' : r.nilaiAkhir}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

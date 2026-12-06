@@ -17,7 +17,7 @@ const Field = ({ label, width, children }) => (
 export default function KelasMetaStrip({
   kelasFormData, setKelasFormData, handleKelasChange, handleMapelChange,
   availableKelas, mapelUntukKelas, kelasList, kkmPts, isHarianKategori,
-  semesterTerkunci = null,
+  semesterTerkunci = null, modeLihat = false,
 }) {
   const trigger = "mt-0 h-8 text-xs";
   const input = "mt-0 h-8 text-xs";
@@ -41,17 +41,23 @@ export default function KelasMetaStrip({
         </Field>
 
         <Field label="Kategori" width="w-[126px]">
-          <Select value={kelasFormData.kategori} onValueChange={(v) => setKelasFormData({ ...kelasFormData, kategori: v, jenis_penilaian: v === 'Nilai Harian' ? 'Harian' : '' })}>
-            <SelectTrigger className={trigger}><SelectValue placeholder="Pilih" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Nilai Harian">Nilai Harian</SelectItem>
-              <SelectItem value="Nilai Ujian">Nilai Ujian</SelectItem>
-            </SelectContent>
-          </Select>
+          {modeLihat ? (
+            <Input value="Semua Nilai" disabled className={`${input} bg-white/70 font-semibold text-slate-500`} title="Mode Lihat Nilai: seluruh nilai ditampilkan" />
+          ) : (
+            <Select value={kelasFormData.kategori} onValueChange={(v) => setKelasFormData({ ...kelasFormData, kategori: v, jenis_penilaian: v === 'Nilai Harian' ? 'Harian' : '' })}>
+              <SelectTrigger className={trigger}><SelectValue placeholder="Pilih" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Nilai Harian">Nilai Harian</SelectItem>
+                <SelectItem value="Nilai Ujian">Nilai Ujian</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
         </Field>
 
         <Field label={isHarianKategori ? 'Jenis' : 'Jenis Ujian'} width="w-[142px]">
-          {isHarianKategori ? (
+          {modeLihat ? (
+            <Input value="Harian & Ujian" disabled className={`${input} bg-white/70 font-semibold text-slate-500`} title="Mode Lihat Nilai: Nilai Harian & Ujian" />
+          ) : isHarianKategori ? (
             <Input value="Harian (per BAB)" disabled className={`${input} bg-white/70 text-slate-500`} />
           ) : (
             <Select value={kelasFormData.jenis_penilaian} onValueChange={(v) => setKelasFormData({ ...kelasFormData, jenis_penilaian: v })}>

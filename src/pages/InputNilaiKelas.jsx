@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2, Users } from 'lucide-react';
+import { ArrowLeft, Loader2, Users, Eye, Printer } from 'lucide-react';
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from '@/lib/AuthContext';
 import { useActiveAcademicYear } from '@/context/ActiveAcademicYearContext';
@@ -11,6 +11,10 @@ import { fetchNilai } from '@/lib/nilaiLoad';
 import KelasMetaStrip from "@/components/nilai/KelasMetaStrip";
 import KelasNilaiInputArea from "@/components/nilai/KelasNilaiInputArea";
 import RerataNilaiBar from "@/components/nilai/RerataNilaiBar";
+import ModeLihatNilaiKelas from "@/components/nilai/ModeLihatNilaiKelas";
+import RerataLihatNilai from "@/components/nilai/RerataLihatNilai";
+import { susunLihatNilai } from '@/lib/lihatNilaiKelas';
+import { cetakLeggerNilai } from '@/lib/leggerNilaiCetak';
 import { KONVERSI_KOSONG, validasiKonversi, konversiNilai, hitungPQ } from '@/lib/nilaiKonversi';
 import { semesterAktifSekarang, semesterTerkunci as hitungSemesterTerkunci } from '@/lib/semesterAktif';
 
