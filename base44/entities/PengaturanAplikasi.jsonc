@@ -34,6 +34,19 @@
       "default": false,
       "description": "ON = Nilai TKA tampil pada Beranda Akun Siswa; OFF = tidak tampil. Diatur dari Tab TKA pada Menu Nilai."
     },
+    "mode_nilai_siswa": {
+      "type": "string",
+      "enum": [
+        "Nilai",
+        "Kriteria"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "Nilai",
+      "description": "Mode tampilan Menu Nilai pada Akun Siswa/Orangtua (ditetapkan atas kesepakatan Dewan Guru & Kepala Sekolah). Nilai = menampilkan angka nominal nilai; Kriteria = hanya menampilkan Tuntas / Belum Tuntas tanpa angka."
+    },
     "kkm_pts": {
       "type": "number",
       "default": 75,

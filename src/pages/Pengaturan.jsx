@@ -18,7 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Settings, GraduationCap, Loader2, CheckCircle, CalendarDays, Save, AlertTriangle, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Settings, GraduationCap, Loader2, CheckCircle, CalendarDays, Save, AlertTriangle, ShieldCheck, ArrowRight, CalendarRange, BellRing, Wrench, Smartphone, Archive } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from 'react-router-dom';
 import BackfillAlfaCard from '@/components/pengaturan/BackfillAlfaCard';
@@ -27,6 +27,8 @@ import AntiDedupMonitorCard from '@/components/pengaturan/AntiDedupMonitorCard';
 import AbsensiDedupMonitorCard from '@/components/pengaturan/AbsensiDedupMonitorCard';
 import MenuSpmbCard from '@/components/pengaturan/MenuSpmbCard';
 import RentangSemesterFields from '@/components/pengaturan/RentangSemesterFields';
+import ModeNilaiSiswaCard from '@/components/pengaturan/ModeNilaiSiswaCard';
+import PengaturanSection from '@/components/pengaturan/PengaturanSection';
 
 export default function Pengaturan() {
   const { user: currentUser } = useAuth();
@@ -171,36 +173,42 @@ export default function Pengaturan() {
   }
 
   return (
-    <div className="p-4 md:p-6 max-w-4xl mx-auto space-y-6">
+    <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <div className="p-2 bg-slate-100 rounded-lg">
-          <Settings className="w-6 h-6 text-slate-600" />
+        <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-500/20">
+          <Settings className="w-5 h-5 text-white" />
         </div>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">Pengaturan Aplikasi</h1>
+        <div className="min-w-0">
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight text-slate-800">Pengaturan Aplikasi</h1>
           <p className="text-slate-500 text-sm">Kelola konfigurasi sistem sekolah</p>
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2 max-w-sm">
-          <TabsTrigger value="pengaturan" className="gap-2">
+        <TabsList className="grid w-full grid-cols-2 max-w-sm rounded-xl bg-slate-100 p-1">
+          <TabsTrigger value="pengaturan" className="gap-2 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
             <Settings className="w-4 h-4" /> Umum
           </TabsTrigger>
-          <TabsTrigger value="lulusan" className="gap-2">
+          <TabsTrigger value="lulusan" className="gap-2 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
             <GraduationCap className="w-4 h-4" /> Data Lulusan
           </TabsTrigger>
         </TabsList>
 
         {/* Tab Pengaturan Umum */}
-        <TabsContent value="pengaturan" className="space-y-5 mt-5">
+        <TabsContent value="pengaturan" className="space-y-8 mt-6">
           {!isAdmin && (
             <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-700 text-sm">
               Anda tidak memiliki akses untuk mengubah pengaturan ini.
             </div>
           )}
 
+          <PengaturanSection
+            icon={CalendarRange}
+            title="Tahun Ajaran & Semester"
+            description="Periode aktif, rentang semester otomatis, dan penutupan tahun ajaran."
+            accent="text-blue-500"
+          >
           {/* Tahun Ajaran Aktif */}
           <Card>
             <CardHeader className="pb-3">
@@ -273,18 +281,51 @@ export default function Pengaturan() {
             </CardContent>
           </Card>
 
-          <MenuSpmbCard pengaturan={pengaturan} isAdmin={currentUser?.role === 'admin'} />
+          </PengaturanSection>
 
+          <PengaturanSection
+            icon={Smartphone}
+            title="Tampilan Akun & Menu"
+            description="Mode pelaporan nilai ke orang tua/wali dan visibilitas menu SPMB."
+            accent="text-indigo-500"
+          >
+            <ModeNilaiSiswaCard pengaturan={pengaturan} isAdmin={currentUser?.role === 'admin'} />
+
+            <MenuSpmbCard pengaturan={pengaturan} isAdmin={currentUser?.role === 'admin'} />
+          </PengaturanSection>
+
+          <PengaturanSection
+            icon={BellRing}
+            title="Notifikasi & Integrasi"
+            description="Kanal WhatsApp dan email otomatis untuk siswa serta pegawai."
+            accent="text-emerald-500"
+          >
           <NotifikasiGatewayCard pengaturan={pengaturan} isAdmin={currentUser?.role === 'admin'} />
+          </PengaturanSection>
 
+          <PengaturanSection
+            icon={Wrench}
+            title="Pemeliharaan & Monitoring Data"
+            description="Backfill absensi dan pemantauan integritas data harian."
+            accent="text-amber-500"
+          >
           <BackfillAlfaCard pengaturan={pengaturan} />
 
-          {/* Anti-Dedup Alfa — monitor read-only, khusus Admin & Kepala Sekolah */}
-          {['admin', 'kepsek'].includes(currentUser?.role) && <AntiDedupMonitorCard />}
+          {/* Anti-Dedup Alfa & Integritas Absensi — monitor read-only, khusus Admin & Kepala Sekolah */}
+          {['admin', 'kepsek'].includes(currentUser?.role) && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              <AntiDedupMonitorCard />
+              <AbsensiDedupMonitorCard />
+            </div>
+          )}
+          </PengaturanSection>
 
-          {/* Integritas Absensi — monitor read-only, khusus Admin & Kepala Sekolah */}
-          {['admin', 'kepsek'].includes(currentUser?.role) && <AbsensiDedupMonitorCard />}
-
+          <PengaturanSection
+            icon={Archive}
+            title="Arsip & Kelulusan"
+            description="Riwayat tahun ajaran yang tersimpan dan proses kelulusan siswa tingkat akhir."
+            accent="text-amber-600"
+          >
           {/* Daftar Tahun Ajaran */}
           {tahunAjaranList.length > 0 && (
             <Card>
@@ -354,6 +395,7 @@ export default function Pengaturan() {
               )}
             </CardContent>
           </Card>
+          </PengaturanSection>
         </TabsContent>
 
         {/* Tab Data Lulusan */}

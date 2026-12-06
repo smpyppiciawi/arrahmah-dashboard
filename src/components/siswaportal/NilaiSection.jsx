@@ -19,6 +19,13 @@ export default function NilaiSection({ siswa, nilaiList = [] }) {
     enabled: !!siswa?.kelas_id,
   });
 
+  const { data: pengaturanList = [] } = useQuery({
+    queryKey: ['pengaturan-aplikasi'],
+    queryFn: () => base44.entities.PengaturanAplikasi.list(),
+  });
+  // Mode Kriteria: angka nilai disembunyikan, hanya Tuntas / Belum Tuntas
+  const modeKriteria = pengaturanList[0]?.mode_nilai_siswa === 'Kriteria';
+
   // Hanya nilai jenjang aktif (nama_kelas diawali tingkat aktif; tanpa kelas -> cocokkan tahun ajaran aktif)
   const nilaiAktif = useMemo(() => nilaiList.filter(n => {
     if (!tingkat) return true;
@@ -131,7 +138,11 @@ export default function NilaiSection({ siswa, nilaiList = [] }) {
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-xl font-black text-slate-800 leading-none">{row.rata}</p>
+                {modeKriteria ? (
+                  <p className="text-sm font-black text-slate-700 leading-none">{row.records.length} Nilai</p>
+                ) : (
+                  <p className="text-xl font-black text-slate-800 leading-none">{row.rata}</p>
+                )}
                 <p className="text-[9px] text-emerald-600 font-semibold mt-1">{row.tuntas} Tuntas</p>
                 <p className="text-[9px] text-red-400 font-semibold">{row.belum} Belum</p>
               </div>
@@ -174,8 +185,10 @@ export default function NilaiSection({ siswa, nilaiList = [] }) {
                         {n.tahun_ajaran && <p className="text-[9px] text-slate-400 mt-0.5">{n.tahun_ajaran}</p>}
                       </div>
                       <div className="text-right shrink-0">
-                        <p className={`text-lg font-black ${isTuntas(n) ? 'text-emerald-600' : 'text-red-500'}`}>{n.nilai}</p>
-                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${isTuntas(n) ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}`}>
+                        {!modeKriteria && (
+                          <p className={`text-lg font-black ${isTuntas(n) ? 'text-emerald-600' : 'text-red-500'}`}>{n.nilai}</p>
+                        )}
+                        <span className={`${modeKriteria ? 'text-[11px] px-3 py-1' : 'text-[9px] px-2 py-0.5'} font-bold rounded-full ${isTuntas(n) ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}`}>
                           {isTuntas(n) ? 'Tuntas' : 'Belum Tuntas'}
                         </span>
                       </div>
