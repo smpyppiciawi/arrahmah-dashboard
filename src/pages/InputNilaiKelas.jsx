@@ -51,6 +51,7 @@ export default function InputNilaiKelas() {
   const [konversi, setKonversi] = useState(KONVERSI_KOSONG);
   const [activeLabelId, setActiveLabelId] = useState(null);
   const [menyimpan, setMenyimpan] = useState(false);
+  const [modeLihat, setModeLihat] = useState(false);
   const labelCounterRef = useRef(0);
   const lastComboRef = useRef('');
 
@@ -126,9 +127,64 @@ export default function InputNilaiKelas() {
       semester: kelasFormData.semester,
       tahun_ajaran: tahunTerpilih,
     }),
-    enabled: comboReady,
+    enabled: comboReady && !modeLihat,
     staleTime: 30000,
   });
+
+  // ===== Mode Lihat Nilai: seluruh nilai (Harian & Ujian) untuk kelas + mapel =====
+  const lihatKey = [kelasFormData.kelas_id, kelasFormData.mapel, kelasFormData.semester, tahunTerpilih].join('|');
+  const lihatReady = !!kelasFormData.kelas_id && !!kelasFormData.mapel;
+
+  const { data: nilaiLihat = [], isFetching: memuatLihat } = useQuery({
+    queryKey: ['nilai-kelas-lihat', lihatKey],
+    queryFn: () => fetchNilai({
+      kelas_id: kelasFormData.kelas_id,
+      mapel: kelasFormData.mapel,
+      semester: kelasFormData.semester,
+      tahun_ajaran: tahunTerpilih,
+    }),
+    enabled: modeLihat && lihatReady,
+    staleTime: 30000,
+  });
+
+  const { data: profilList = [] } = useQuery({
+    queryKey: ['profil-sekolah'],
+    queryFn: () => base44.entities.ProfilSekolah.list('-updated_date', 1),
+    enabled: modeLihat,
+    staleTime: 300000,
+  });
+
+  const kelasTerpilih = kelasList.find(k => k.id === kelasFormData.kelas_id);
+  const tingkatKelas = String(kelasTerpilih?.nama_kelas || '').replace(/[^0-9]/g, '');
+  const formatNilaiAkhir = Number(pengaturan?.format_nilai_akhir) || 1;
+
+  const hasilLihat = useMemo(() => susunLihatNilai({
+    nilaiRows: nilaiLihat,
+    siswaList,
+    kelasId: kelasFormData.kelas_id,
+    semester: kelasFormData.semester,
+    tingkat: tingkatKelas,
+    format: formatNilaiAkhir,
+  }), [nilaiLihat, siswaList, kelasFormData.kelas_id, kelasFormData.semester, tingkatKelas, formatNilaiAkhir]);
+
+  const handleCetakLegger = () => {
+    if (!hasilLihat.rows.length || (!hasilLihat.kolomHarian.length && !hasilLihat.kolomUjian.length)) {
+      toast({ title: 'Belum ada nilai', description: 'Tidak ada nilai untuk dicetak pada kelas & mata pelajaran ini.', variant: 'destructive' });
+      return;
+    }
+    const dibuka = cetakLeggerNilai({
+      profil: profilList[0] || {},
+      kelasNama: kelasTerpilih?.nama_kelas || '-',
+      mapel: kelasFormData.mapel,
+      semester: kelasFormData.semester,
+      tahunAjaran: tahunTerpilih,
+      guru: kelasFormData.nama_guru || namaGuruPengampu(kelasFormData.kelas_id, kelasFormData.mapel),
+      ...hasilLihat,
+    });
+    if (!dibuka) {
+      toast({ title: 'Jendela cetak diblokir', description: 'Izinkan popup pada browser untuk mencetak legger.', variant: 'destructive' });
+    }
+  };
 
   // Susun daftar siswa + nilai tersimpan setiap kombinasi berubah
   useEffect(() => {
@@ -324,10 +380,37 @@ export default function InputNilaiKelas() {
             <h1 className="truncate text-sm font-bold leading-tight text-slate-800 sm:text-base">Input Nilai Per Kelas</h1>
             <p className="truncate text-[11px] text-slate-500">
               TA {tahunTerpilih || '-'} • Semester {kelasFormData.semester || '-'}
+              {modeLihat ? ' • Mode Lihat Nilai' : ''}
               {isGuruRole && guruData?.nama ? ` • ${guruData.nama}` : ''}
             </p>
           </div>
-          {memuatNilai && comboReady && (
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setModeLihat(v => !v)}
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors sm:text-xs ${
+                modeLihat
+                  ? 'border-blue-600 bg-blue-600 text-white shadow-sm hover:bg-blue-700'
+                  : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-100'
+              }`}
+              title={modeLihat ? 'Kembali ke mode input nilai' : 'Lihat seluruh nilai yang sudah diinput'}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{modeLihat ? 'Mode Lihat Aktif' : 'Mode Lihat Nilai'}</span>
+            </button>
+            {modeLihat && (
+              <button
+                type="button"
+                onClick={handleCetakLegger}
+                className="flex items-center gap-1.5 rounded-lg border border-emerald-600 bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 sm:text-xs"
+                title="Cetak legger nilai kelas"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Cetak</span>
+              </button>
+            )}
+          </div>
+          {((memuatNilai && comboReady) || (modeLihat && memuatLihat && lihatReady)) && (
             <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
               <Loader2 className="w-3.5 h-3.5 animate-spin" /> Memuat…
             </span>
@@ -347,6 +430,7 @@ export default function InputNilaiKelas() {
           kkmPts={kkmPts}
           isHarianKategori={isHarianKategori}
           semesterTerkunci={semesterTerkunci}
+          modeLihat={modeLihat}
         />
 
         {!canEdit && (
@@ -362,7 +446,17 @@ export default function InputNilaiKelas() {
           </div>
         )}
 
-        {!comboReady ? (
+        {modeLihat ? (
+          !lihatReady ? (
+            <div className="m-4 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center">
+              <Users className="mx-auto mb-2 h-8 w-8 text-slate-300" />
+              <p className="text-sm font-semibold text-slate-700">Pilih kelas &amp; mata pelajaran</p>
+              <p className="mt-1 text-xs text-slate-500">Seluruh Nilai Harian &amp; Nilai Ujian akan tampil otomatis.</p>
+            </div>
+          ) : (
+            <ModeLihatNilaiKelas hasil={hasilLihat} memuat={memuatLihat} kkm={kkmPts} />
+          )
+        ) : !comboReady ? (
           <div className="m-4 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center">
             <Users className="mx-auto mb-2 h-8 w-8 text-slate-300" />
             <p className="text-sm font-semibold text-slate-700">Pilih kelas, mata pelajaran & kategori nilai</p>
@@ -394,12 +488,21 @@ export default function InputNilaiKelas() {
         {/* Footer: rerata + satu-satunya tombol simpan */}
         <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-2.5 max-md:sticky max-md:bottom-16 max-md:z-20 sm:px-6">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <RerataNilaiBar
-              rows={kelasNilaiData}
-              kolomList={kolomAktif}
-              konversi={konversi}
-              labelKategori={isHarianKategori ? 'Nilai Harian' : `Nilai ${kelasFormData.jenis_penilaian || 'Ujian'}`}
-            />
+            {modeLihat ? (
+              <RerataLihatNilai
+                rerataHarian={hasilLihat.rerataHarian}
+                rerataUjian={hasilLihat.rerataUjian}
+                konversiAktif={hasilLihat.konversiAktif}
+              />
+            ) : (
+              <RerataNilaiBar
+                rows={kelasNilaiData}
+                kolomList={kolomAktif}
+                konversi={konversi}
+                labelKategori={isHarianKategori ? 'Nilai Harian' : `Nilai ${kelasFormData.jenis_penilaian || 'Ujian'}`}
+              />
+            )}
+            {!modeLihat && (
             <Button
               type="submit"
               className="h-10 w-full bg-blue-600 text-white shadow-[0_3px_8px_rgba(37,99,235,0.18)] transition-all hover:bg-blue-700 active:translate-y-px sm:w-auto sm:px-6"
@@ -411,6 +514,7 @@ export default function InputNilaiKelas() {
                 </>
               ) : `Simpan Nilai${totalTerisi > 0 ? ` (${totalTerisi})` : ''}`}
             </Button>
+            )}
           </div>
         </div>
       </form>
