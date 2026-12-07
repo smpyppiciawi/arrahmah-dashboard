@@ -1,0 +1,164 @@
+{
+  "name": "LabelNilaiHarian",
+  "type": "object",
+  "properties": {
+    "tingkat": {
+      "type": "string",
+      "description": "Tingkat kelas (7/8/9) \u2014 kunci utama agar satu label dipakai semua rombel pada tingkat yang sama"
+    },
+    "mapel": {
+      "type": "string",
+      "description": "Mata pelajaran pemilik label"
+    },
+    "semester": {
+      "type": "string",
+      "enum": [
+        "Ganjil",
+        "Genap"
+      ],
+      "description": "Semester berlakunya label"
+    },
+    "tahun_ajaran": {
+      "type": "string",
+      "description": "Tahun ajaran berlakunya label"
+    },
+    "label": {
+      "type": "string",
+      "description": "Nama kolom/label Nilai Harian (BAB/materi). Mengganti nama di sini berlaku untuk seluruh rombel pada tingkat tersebut; nilai siswa tidak berubah."
+    },
+    "urutan": {
+      "type": "number",
+      "default": 1,
+      "description": "Urutan kolom Nilai Harian pada semua rombel tingkat tersebut"
+    },
+    "dibuat_oleh": {
+      "type": "string",
+      "description": "Nama guru/pengguna yang membuat label"
+    }
+  },
+  "required": [
+    "tingkat",
+    "mapel",
+    "semester",
+    "tahun_ajaran",
+    "label"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    }
+  }
+}

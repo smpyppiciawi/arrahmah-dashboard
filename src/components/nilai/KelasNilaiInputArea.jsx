@@ -19,14 +19,15 @@ import { konversiNilai, validasiKonversi } from '@/lib/nilaiKonversi';
  */
 export default function KelasNilaiInputArea({
   isHarianKategori, jenisPenilaian, kelasLabels, kelasNilaiData, kkmPts,
-  setNilaiCell, tambahLabel, ubahLabel, hapusLabel,
+  setNilaiCell, tambahLabel, ubahLabel, simpanLabel, hapusLabel,
+  mintaHapus, deskripsiHapus, menyimpanLabel, catatanLabel,
   activeLabelId, setActiveLabelId, totalTerisi,
   konversi, setKonversi,
 }) {
   const [pendingKolom, setPendingKolom] = useState(null);
   const [hapusOpen, setHapusOpen] = useState(false);
 
-  const kolomList = isHarianKategori ? kelasLabels : [{ id: 'ujian', text: '' }];
+  const kolomList = isHarianKategori ? kelasLabels : [{ id: 'ujian', text: '', exKey: 'ujian' }];
   const activeKolom = isHarianKategori ? kelasLabels.find(l => l.id === activeLabelId) || null : kolomList[0];
   const activeIndex = activeKolom ? kolomList.findIndex(k => k.id === activeKolom.id) : -1;
   const isEditable = (id) => !isHarianKategori || activeLabelId === id;
@@ -60,6 +61,7 @@ export default function KelasNilaiInputArea({
       size="sm"
       variant="outline"
       onClick={tambahLabel}
+      disabled={menyimpanLabel}
       className={`h-[34px] flex-none whitespace-nowrap rounded-lg border-slate-300 bg-slate-100 px-3 text-[11px] font-bold text-slate-700 transition-all hover:bg-slate-200 active:translate-y-px ${extra}`}
     >
       <Plus className="w-4 h-4 mr-1" /> Tambah Nilai
@@ -83,6 +85,7 @@ export default function KelasNilaiInputArea({
                 {!isHarianKategori && (
                   <p className="mt-0.5 text-[11px] text-slate-500">Nilai {jenisPenilaian || 'Ujian'} — satu kali pelaksanaan</p>
                 )}
+                {catatanLabel && <p className="mt-0.5 text-[11px] text-blue-600">{catatanLabel}</p>}
                 {konversi?.aktif && pesanKonversi && (
                   <p className="mt-0.5 text-[11px] font-medium text-red-600">{pesanKonversi}</p>
                 )}
@@ -109,6 +112,8 @@ export default function KelasNilaiInputArea({
                       className="mt-1 h-9 bg-white"
                       value={activeKolom.text || ''}
                       onChange={(e) => ubahLabel(activeKolom.id, e.target.value)}
+                      onBlur={() => simpanLabel(activeKolom.id)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
                       placeholder="Contoh: BAB 2 Pidato"
                     />
                   </div>
@@ -116,7 +121,10 @@ export default function KelasNilaiInputArea({
                     <Button type="button" size="sm" variant="outline" className="h-9 bg-white" onClick={() => setActiveLabelId(null)}>
                       <Lock className="w-3.5 h-3.5 mr-1" /> Selesai
                     </Button>
-                    <Button type="button" size="sm" variant="ghost" className="h-9 text-red-600 hover:bg-red-50" onClick={() => setHapusOpen(true)}>
+                    <Button
+                      type="button" size="sm" variant="ghost" className="h-9 text-red-600 hover:bg-red-50"
+                      onClick={async () => { await mintaHapus(activeKolom.id); setHapusOpen(true); }}
+                    >
                       <Trash2 className="w-3.5 h-3.5 mr-1" /> Hapus
                     </Button>
                   </div>
@@ -189,7 +197,7 @@ export default function KelasNilaiInputArea({
                         </div>
                       </td>
                       {kolomList.map((k) => {
-                        const val = item.values[k.id] ?? item.existing[k.id]?.nilai ?? '';
+                        const val = item.values[k.id] ?? item.existing[k.exKey]?.nilai ?? '';
                         const editable = isEditable(k.id);
                         return (
                           <td
@@ -256,6 +264,7 @@ export default function KelasNilaiInputArea({
                 {konversi?.aktif && pesanKonversi && (
                   <p className="mt-0.5 text-[11px] font-medium text-red-600">{pesanKonversi}</p>
                 )}
+                {catatanLabel && <p className="mt-0.5 text-[10px] leading-snug text-blue-600">{catatanLabel}</p>}
               </div>
 
               <KonversiRentangBar konversi={konversi} onChange={setKonversi} />
@@ -298,12 +307,18 @@ export default function KelasNilaiInputArea({
                     className="h-8 bg-white text-xs flex-1"
                     value={activeKolom.text || ''}
                     onChange={(e) => ubahLabel(activeKolom.id, e.target.value)}
+                    onBlur={() => simpanLabel(activeKolom.id)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
                     placeholder={`Label Nilai ${activeIndex + 1} (mis. BAB 2 Pidato)`}
                   />
                   <Button type="button" size="sm" variant="outline" className="h-8 px-2.5" onClick={() => setActiveLabelId(null)} title="Selesai mengedit">
                     <Lock className="w-3.5 h-3.5" />
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" className="h-8 px-2.5 text-red-600 hover:bg-red-50" onClick={() => setHapusOpen(true)} title="Hapus kolom">
+                  <Button
+                    type="button" size="sm" variant="ghost" className="h-8 px-2.5 text-red-600 hover:bg-red-50"
+                    onClick={async () => { await mintaHapus(activeKolom.id); setHapusOpen(true); }}
+                    title="Hapus kolom"
+                  >
                     <Trash2 className="w-3.5 h-3.5" />
                   </Button>
                 </div>
@@ -321,8 +336,8 @@ export default function KelasNilaiInputArea({
               <div className="divide-y divide-slate-100">
                 {kelasNilaiData.map((item) => {
                   const kolomAktif = activeKolom;
-                  const val = kolomAktif ? (item.values[kolomAktif.id] ?? item.existing[kolomAktif.id]?.nilai ?? '') : '';
-                  const saved = kolomAktif ? !!item.existing[kolomAktif.id] : Object.keys(item.existing).length > 0;
+                  const val = kolomAktif ? (item.values[kolomAktif.id] ?? item.existing[kolomAktif.exKey]?.nilai ?? '') : '';
+                  const saved = kolomAktif ? !!item.existing[kolomAktif.exKey] : Object.keys(item.existing).length > 0;
                   const h = aktifKonversiUjian ? konversiSel(item.values.ujian ?? item.existing.ujian?.nilai ?? '') : null;
                   return (
                     <div key={item.siswa_id} className="px-4 py-2.5">
@@ -363,7 +378,7 @@ export default function KelasNilaiInputArea({
                       {!kolomAktif && kolomList.length > 0 && (
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           {kolomList.map((k, i) => {
-                            const v = item.values[k.id] ?? item.existing[k.id]?.nilai ?? '';
+                            const v = item.values[k.id] ?? item.existing[k.exKey]?.nilai ?? '';
                             return (
                               <span
                                 key={k.id}
@@ -410,9 +425,9 @@ export default function KelasNilaiInputArea({
       <ConfirmDialog
         open={hapusOpen}
         onOpenChange={setHapusOpen}
-        onConfirm={() => { if (activeKolom) hapusLabel(activeKolom.id); setActiveLabelId(null); }}
+        onConfirm={() => { if (activeKolom) hapusLabel(activeKolom.id); setHapusOpen(false); }}
         title="Hapus Kolom Nilai"
-        description="Apakah Anda yakin ingin menghapus kolom label ini?"
+        description={deskripsiHapus || 'Apakah Anda yakin ingin menghapus kolom label ini?'}
       />
     </div>
   );

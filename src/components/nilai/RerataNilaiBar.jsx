@@ -8,15 +8,15 @@ const fmt2 = (v) => (v === null || v === undefined || Number.isNaN(v) ? '–' : 
  * Rerata Real selalu tampil; rerata Konversi hanya saat rentang konversi aktif & valid.
  */
 export default function RerataNilaiBar({ rows = [], kolomList = [], konversi, labelKategori = 'Nilai' }) {
-  const nilaiKolom = (row, kolomId) => {
-    const v = row.values?.[kolomId];
+  const nilaiKolom = (row, k) => {
+    const v = row.values?.[k.id];
     if (v !== '' && v !== null && v !== undefined) return v;
-    return row.existing?.[kolomId]?.nilai ?? '';
+    return row.existing?.[k.exKey ?? k.id]?.nilai ?? '';
   };
 
   const semuaNilai = [];
   rows.forEach((r) => kolomList.forEach((k) => {
-    const v = nilaiKolom(r, k.id);
+    const v = nilaiKolom(r, k);
     if (v !== '' && v !== null && v !== undefined) semuaNilai.push(Number(v));
   }));
 

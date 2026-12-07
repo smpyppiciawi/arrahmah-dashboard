@@ -17,6 +17,8 @@ import { susunLihatNilai } from '@/lib/lihatNilaiKelas';
 import { cetakLeggerNilai } from '@/lib/leggerNilaiCetak';
 import { KONVERSI_KOSONG, validasiKonversi, konversiNilai, hitungPQ } from '@/lib/nilaiKonversi';
 import { semesterAktifSekarang, semesterTerkunci as hitungSemesterTerkunci } from '@/lib/semesterAktif';
+import { tingkatDariNamaKelas } from '@/lib/labelHarian';
+import { useLabelHarian } from '@/hooks/useLabelHarian';
 
 // Daftar mapel lama — hanya dipakai sebagai cadangan jika data Mapel kosong
 const MAPEL_FALLBACK = [
@@ -46,13 +48,11 @@ export default function InputNilaiKelas() {
     kelas_id: '', mapel: '', kategori: '', jenis_penilaian: '',
     semester: semesterAktif, tahun_ajaran: activeAcademicYear || '', nama_guru: ''
   });
-  const [kelasLabels, setKelasLabels] = useState([]);
   const [kelasNilaiData, setKelasNilaiData] = useState([]);
   const [konversi, setKonversi] = useState(KONVERSI_KOSONG);
   const [activeLabelId, setActiveLabelId] = useState(null);
   const [menyimpan, setMenyimpan] = useState(false);
   const [modeLihat, setModeLihat] = useState(false);
-  const labelCounterRef = useRef(0);
   const lastComboRef = useRef('');
 
   const userRole = user?.role || 'guru';
@@ -156,6 +156,20 @@ export default function InputNilaiKelas() {
 
   const kelasTerpilih = kelasList.find(k => k.id === kelasFormData.kelas_id);
   const tingkatKelas = String(kelasTerpilih?.nama_kelas || '').replace(/[^0-9]/g, '');
+  const kelasSatuTingkat = useMemo(
+    () => kelasList.filter(k => tingkatDariNamaKelas(k.nama_kelas) === tingkatKelas),
+    [kelasList, tingkatKelas]
+  );
+  // Label Nilai Harian dipakai bersama seluruh rombel pada tingkat yang sama
+  const {
+    kelasLabels, menyimpanLabel, deskripsiHapus,
+    tambahLabel, ubahLabel, simpanLabel, mintaHapus, hapusLabel,
+  } = useLabelHarian({
+    enabled: comboReady && !modeLihat,
+    tingkatKelas, kelasSatuTingkat, mapel: kelasFormData.mapel,
+    semester: kelasFormData.semester, tahun_ajaran: tahunTerpilih,
+    isHarianKategori, existingForCombo, setKelasNilaiData, setActiveLabelId, user,
+  });
   const formatNilaiAkhir = Number(pengaturan?.format_nilai_akhir) || 1;
 
   const hasilLihat = useMemo(() => susunLihatNilai({
@@ -190,18 +204,13 @@ export default function InputNilaiKelas() {
   useEffect(() => {
     if (!comboReady) {
       lastComboRef.current = '';
-      setKelasLabels([]);
       setKelasNilaiData([]);
       setActiveLabelId(null);
       return;
     }
     if (memuatNilai) return;
     const samaCombo = comboKey === lastComboRef.current;
-    if (!samaCombo) {
-      lastComboRef.current = comboKey;
-      const labelServer = [...new Set(existingForCombo.map(n => (n.kompetensi_bab || n.label || 'Nilai Harian')))];
-      setKelasLabels(isHarianKategori ? labelServer.map(t => ({ id: t, text: t })) : []);
-    }
+    if (!samaCombo) lastComboRef.current = comboKey;
     const kelas = kelasList.find(k => k.id === kelasFormData.kelas_id);
     const roster = siswaList.filter(s => s.kelas_id === kelasFormData.kelas_id).sort((a, b) => a.nama.localeCompare(b.nama));
     setKelasNilaiData(prev => roster.map(s => {
@@ -234,21 +243,6 @@ export default function InputNilaiKelas() {
     setKelasFormData(prev => ({ ...prev, mapel, nama_guru: namaGuruPengampu(prev.kelas_id, mapel) }));
   };
 
-  const tambahLabel = () => {
-    labelCounterRef.current += 1;
-    const id = `baru${labelCounterRef.current}`;
-    setKelasLabels(prev => [...prev, { id, text: '' }]);
-    setActiveLabelId(id);
-  };
-  const ubahLabel = (id, text) => setKelasLabels(prev => prev.map(l => l.id === id ? { ...l, text } : l));
-  const hapusLabel = (id) => {
-    if (kelasNilaiData.some(r => r.existing[id])) {
-      toast({ title: 'Kolom tidak bisa dihapus', description: 'Kolom ini sudah punya nilai tersimpan. Hapus lewat daftar nilai terlebih dahulu.', variant: 'destructive' });
-      return;
-    }
-    setKelasLabels(prev => prev.filter(l => l.id !== id));
-    setKelasNilaiData(prev => prev.map(r => { const v = { ...r.values }; delete v[id]; return { ...r, values: v }; }));
-  };
   // Batas nilai 0–100
   const batasiNilai = (nilai) => {
     if (nilai === '' || nilai === null || nilai === undefined) return '';
@@ -258,7 +252,7 @@ export default function InputNilaiKelas() {
   };
   const setNilaiCell = (siswaId, labelId, nilai) => setKelasNilaiData(prev => prev.map(r => r.siswa_id === siswaId ? { ...r, values: { ...r.values, [labelId]: batasiNilai(nilai) } } : r));
 
-  const kolomAktif = isHarianKategori ? kelasLabels : [{ id: 'ujian', text: '' }];
+  const kolomAktif = isHarianKategori ? kelasLabels : [{ id: 'ujian', text: '', exKey: 'ujian' }];
   const totalTerisi = kelasNilaiData.reduce((s, r) => s + kolomAktif.filter(k => r.values[k.id] !== '' && r.values[k.id] != null).length, 0);
 
   const pesanError = (err) => err?.response?.data?.detail || err?.message || 'Terjadi kesalahan pada server';
@@ -319,7 +313,7 @@ export default function InputNilaiKelas() {
       for (const c of cells) {
         const key = `${c.row.siswa_id}|${c.k.label}`;
         const server = byKeyServer.get(key);
-        const existingRec = c.row.existing[c.k.id];
+        const existingRec = c.row.existing[c.k.exKey];
         const targetId = server?.id || existingRec?.id || null;
         if (targetId && usedTarget.has(targetId)) continue;
         if (targetId) usedTarget.add(targetId);
@@ -476,7 +470,14 @@ export default function InputNilaiKelas() {
             setNilaiCell={setNilaiCell}
             tambahLabel={tambahLabel}
             ubahLabel={ubahLabel}
+            simpanLabel={simpanLabel}
             hapusLabel={hapusLabel}
+            mintaHapus={mintaHapus}
+            deskripsiHapus={deskripsiHapus}
+            menyimpanLabel={menyimpanLabel}
+            catatanLabel={isHarianKategori && tingkatKelas
+              ? `Label kolom dipakai bersama semua kelas tingkat ${tingkatKelas}; nilai tiap kelas tetap terpisah.`
+              : ''}
             activeLabelId={activeLabelId}
             setActiveLabelId={setActiveLabelId}
             totalTerisi={totalTerisi}
