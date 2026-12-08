@@ -286,6 +286,8 @@ export default function InputNilaiKelas() {
 
   const formatNilaiAkhir = Number(pengaturan?.format_nilai_akhir) || 1;
 
+  // Draft Edit Mode Lihat dipakai untuk menghitung ulang Nilai Akhir & rerata secara
+  // langsung di layar — belum ada yang tersimpan sebelum tombol Simpan ditekan.
   const hasilLihat = useMemo(() => susunLihatNilai({
     nilaiRows: nilaiLihat,
     siswaList,
@@ -293,7 +295,8 @@ export default function InputNilaiKelas() {
     semester: kelasFormData.semester,
     tingkat: tingkatKelas,
     format: formatNilaiAkhir,
-  }), [nilaiLihat, siswaList, kelasFormData.kelas_id, kelasFormData.semester, tingkatKelas, formatNilaiAkhir]);
+    draft: draftLihat,
+  }), [nilaiLihat, siswaList, kelasFormData.kelas_id, kelasFormData.semester, tingkatKelas, formatNilaiAkhir, draftLihat]);
 
   const handleCetakLegger = () => {
     if (!hasilLihat.rows.length || (!hasilLihat.kolomHarian.length && !hasilLihat.kolomUjian.length)) {

@@ -15,11 +15,24 @@ const angka = (v) => typeof v === 'number' && !Number.isNaN(v);
  * Nilai Akhir Rapor (rumus sama dengan Pengelolaan Nilai), serta rerata Harian & Ujian.
  * Nilai memakai nilai efektif: konversi bila record sudah dikonversi, selain itu nilai asli.
  */
-export function susunLihatNilai({ nilaiRows = [], siswaList = [], kelasId, semester, tingkat, format = 1 }) {
-  const harianUrut = nilaiRows
+export function susunLihatNilai({ nilaiRows = [], siswaList = [], kelasId, semester, tingkat, format = 1, draft = {} }) {
+  // Draft dari Edit Mode Lihat hanya menimpa nilai untuk PERHITUNGAN di layar
+  // (Nilai Akhir & rerata). Database tidak disentuh sampai tombol Simpan ditekan.
+  const petaAsal = new Map(nilaiRows.map(n => [n.id, n]));
+  const nilaiHitung = nilaiRows.map(n => {
+    const teks = draft?.[n.id];
+    if (teks === undefined || teks === null || String(teks).trim() === '') return n;
+    const angkaDraft = Number(String(teks).replace(/[^0-9]/g, ''));
+    if (Number.isNaN(angkaDraft)) return n;
+    const v = Math.min(100, Math.max(0, angkaDraft));
+    // Sama seperti saat Simpan: nilai asli baru, konversi tidak berlaku lagi pada sel ini
+    return { ...n, nilai: v, nilai_asli: v, nilai_konversi: v, nilai_konversi_desimal: v, konversi_aktif: false };
+  });
+
+  const harianUrut = nilaiHitung
     .filter(n => isJenisHarian(n.jenis_penilaian))
     .sort((a, b) => String(a.created_date || '').localeCompare(String(b.created_date || '')));
-  const ujianRows = nilaiRows.filter(n => isJenisUjian(n.jenis_penilaian));
+  const ujianRows = nilaiHitung.filter(n => isJenisUjian(n.jenis_penilaian));
 
   const kolomHarian = [...new Set(harianUrut.map(labelHarianRecord))];
   const kolomUjian = URUTAN_UJIAN.filter(j => ujianRows.some(n => n.jenis_penilaian === j));
@@ -29,7 +42,7 @@ export function susunLihatNilai({ nilaiRows = [], siswaList = [], kelasId, semes
     .sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || '')));
 
   const rows = siswaKelas.map(s => {
-    const milikSiswa = nilaiRows.filter(n => n.siswa_id === s.id);
+    const milikSiswa = nilaiHitung.filter(n => n.siswa_id === s.id);
     const harian = {};
     const ujian = {};
     // sel = record asal tiap sel, dipakai tombol Edit Mode Lihat
@@ -37,10 +50,11 @@ export function susunLihatNilai({ nilaiRows = [], siswaList = [], kelasId, semes
     milikSiswa.forEach(n => {
       const v = nilaiEfektifRecord(n);
       if (!angka(v)) return;
+      const asal = petaAsal.get(n.id) || n;
       const info = {
         id: n.id,
-        asli: nilaiAsliDari(n),
-        konversiAktif: konversiAktifRecord(n),
+        asli: nilaiAsliDari(asal),
+        konversiAktif: konversiAktifRecord(asal),
       };
       if (isJenisHarian(n.jenis_penilaian)) {
         const k = labelHarianRecord(n);
@@ -77,7 +91,7 @@ export function susunLihatNilai({ nilaiRows = [], siswaList = [], kelasId, semes
   // Penanda konversi per kategori & jenis ujian — PTS yang dikonversi tidak menandai PAS/US/UP.
   const harianKonversi = new Set();
   const ujianKonversi = new Set();
-  nilaiRows.forEach(n => {
+  nilaiHitung.forEach(n => {
     if (!konversiAktifRecord(n)) return;
     if (isJenisHarian(n.jenis_penilaian)) harianKonversi.add(labelHarianRecord(n));
     else if (isJenisUjian(n.jenis_penilaian)) ujianKonversi.add(n.jenis_penilaian);

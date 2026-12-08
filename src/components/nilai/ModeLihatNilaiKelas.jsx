@@ -174,7 +174,7 @@ export default function ModeLihatNilaiKelas({
 
       {modeEdit && bisaEdit && (
         <p className="border-t border-slate-100 px-4 py-1.5 text-[11px] text-slate-400">
-          Ubah nilai asli lalu klik Simpan. Nilai Akhir dan rerata dihitung ulang otomatis setelah tersimpan.
+          Nilai Akhir dan rerata mengikuti perubahan secara langsung. Klik Simpan untuk menyimpan ke database.
         </p>
       )}
     </div>
