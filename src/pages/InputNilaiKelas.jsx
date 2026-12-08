@@ -10,6 +10,7 @@ import { useActiveAcademicYear } from '@/context/ActiveAcademicYearContext';
 import { fetchNilai } from '@/lib/nilaiLoad';
 import KelasMetaStrip from "@/components/nilai/KelasMetaStrip";
 import KelasNilaiInputArea from "@/components/nilai/KelasNilaiInputArea";
+import KonversiTingkatDialog from "@/components/nilai/KonversiTingkatDialog";
 import RerataNilaiBar from "@/components/nilai/RerataNilaiBar";
 import ModeLihatNilaiKelas from "@/components/nilai/ModeLihatNilaiKelas";
 import RerataLihatNilai from "@/components/nilai/RerataLihatNilai";
@@ -54,6 +55,8 @@ export default function InputNilaiKelas() {
   const [activeLabelId, setActiveLabelId] = useState(null);
   const [menyimpan, setMenyimpan] = useState(false);
   const [modeLihat, setModeLihat] = useState(false);
+  const [dialogKonversi, setDialogKonversi] = useState(false);
+  const [menyimpanKonversi, setMenyimpanKonversi] = useState(false);
   const lastComboRef = useRef('');
 
   const userRole = user?.role || 'guru';
@@ -195,17 +198,6 @@ export default function InputNilaiKelas() {
       asliMax: '',
     });
   }, [comboReady, modeLihat, memuatKonversi, konversiKey, konversiTersimpan]);
-  const ubahKonversi = (v) => {
-    konversiDisentuhRef.current = konversiKey;
-    setKonversi({
-      aktif: !!v.aktif,
-      targetMin: v.targetMin,
-      targetMax: v.targetMax,
-      asliMin: '',
-      asliMax: '',
-    });
-  };
-
   // ===== Mode Lihat Nilai: seluruh nilai (Harian & Ujian) untuk kelas + mapel =====
   const lihatKey = [kelasFormData.kelas_id, kelasFormData.mapel, kelasFormData.semester, tahunTerpilih].join('|');
   const lihatReady = !!kelasFormData.kelas_id && !!kelasFormData.mapel;
@@ -374,6 +366,119 @@ export default function InputNilaiKelas() {
   }, [konversiEfektif, konversiTersimpan, pesanKonversiAktif, existingForCombo]);
 
   const pesanError = (err) => err?.response?.data?.detail || err?.message || 'Terjadi kesalahan pada server';
+
+  /**
+   * Terapkan setelan konversi SATU TINGKAT (aktifkan / ubah rentang tujuan / nonaktifkan).
+   * Rentang asli selalu hasil hitung otomatis dari nilai terisi pada tingkat tersebut.
+   * Hasil konversi seluruh rombel setingkat diperbarui; nilai asli tidak pernah diubah.
+   */
+  const terapkanKonversi = async ({
+    aktif, targetMin = '', targetMax = '',
+    asliMin = rentangAsli.min, asliMax = rentangAsli.max,
+  }) => {
+    if (!tingkatKelas) return false;
+    const konvObj = { aktif: !!aktif, targetMin, targetMax, asliMin, asliMax };
+    const pesan = validasiKonversi(konvObj);
+    if (pesan) {
+      toast({ title: 'Rentang belum valid', description: pesan, variant: 'destructive' });
+      return false;
+    }
+    setMenyimpanKonversi(true);
+    try {
+      const pq = konvObj.aktif ? hitungPQ(konvObj) : null;
+      const rentangSimpan = konvObj.aktif && pq ? {
+        asli_min: Number(konvObj.asliMin), asli_max: Number(konvObj.asliMax),
+        target_min: Number(konvObj.targetMin), target_max: Number(konvObj.targetMax),
+        p: Number(pq.p.toFixed(6)), q: Number(pq.q.toFixed(6)),
+      } : null;
+
+      const semua = await fetchNilai({
+        kelas_id: { $in: kelasSatuTingkat.map(k => k.id) },
+        mapel: kelasFormData.mapel,
+        jenis_penilaian: isHarianKategori ? { $in: JENIS_HARIAN } : kelasFormData.jenis_penilaian,
+        semester: kelasFormData.semester, tahun_ajaran: tahunTerpilih,
+      });
+      const updates = [];
+      for (const rec of semua) {
+        const asli = typeof rec.nilai_asli === 'number' ? rec.nilai_asli : rec.nilai;
+        if (typeof asli !== 'number') continue;
+        const hasil = konvObj.aktif ? konversiNilai(asli, konvObj) : null;
+        const konv = hasil ? hasil.bulat : asli;
+        const pakai = konvObj.aktif ? konv : asli;
+        updates.push({
+          id: rec.id,
+          nilai: asli,
+          nilai_asli: asli,
+          nilai_konversi: konv,
+          nilai_konversi_desimal: hasil ? hasil.desimal : asli,
+          konversi_aktif: konvObj.aktif,
+          konversi: rentangSimpan,
+          status_ketuntasan: pakai >= kkmPts ? 'Tuntas' : 'Belum Tuntas',
+        });
+      }
+      for (let i = 0; i < updates.length; i += 400) {
+        await base44.entities.Nilai.bulkUpdate(updates.slice(i, i + 400));
+      }
+
+      const kunciSetelan = filterKonversiTingkat({
+        tingkat: tingkatKelas, mapel: kelasFormData.mapel,
+        semester: kelasFormData.semester, tahun_ajaran: tahunTerpilih,
+        kategori: kelasFormData.kategori,
+        jenis_penilaian: isHarianKategori ? '' : kelasFormData.jenis_penilaian,
+      });
+      const setelan = {
+        ...kunciSetelan,
+        aktif: konvObj.aktif,
+        jumlah_nilai: rentangAsli.jumlah,
+        diperbarui_oleh: user?.full_name || '',
+      };
+      if (konvObj.aktif && pq) {
+        setelan.asli_min = Number(konvObj.asliMin);
+        setelan.asli_max = Number(konvObj.asliMax);
+        setelan.target_min = Number(konvObj.targetMin);
+        setelan.target_max = Number(konvObj.targetMax);
+        setelan.p = Number(pq.p.toFixed(6));
+        setelan.q = Number(pq.q.toFixed(6));
+      }
+      const setelanAda = await base44.entities.KonversiNilai.filter(kunciSetelan);
+      if (setelanAda[0]?.id) {
+        await base44.entities.KonversiNilai.update(setelanAda[0].id, setelan);
+      } else {
+        await base44.entities.KonversiNilai.create({
+          ...setelan,
+          kelas_id: kelasFormData.kelas_id,
+          nama_kelas: kelasTerpilih?.nama_kelas || '',
+        });
+      }
+
+      konversiTermuatRef.current = konversiKey;
+      konversiDisentuhRef.current = konversiKey;
+      setKonversi({
+        aktif: konvObj.aktif,
+        targetMin: konvObj.aktif ? targetMin : '',
+        targetMax: konvObj.aktif ? targetMax : '',
+        asliMin: '',
+        asliMax: '',
+      });
+      queryClient.invalidateQueries({ queryKey: ['konversi-nilai'] });
+      queryClient.invalidateQueries({ queryKey: ['nilai'] });
+      queryClient.invalidateQueries({ queryKey: ['nilai-kelas-input'] });
+      queryClient.invalidateQueries({ queryKey: ['nilai-tingkat-konversi'] });
+      toast({
+        title: konvObj.aktif ? 'Konversi aktif & terkunci' : 'Konversi dinonaktifkan',
+        description: konvObj.aktif
+          ? `Rentang ${konvObj.asliMin}–${konvObj.asliMax} menjadi ${targetMin}–${targetMax} untuk seluruh rombel tingkat ${tingkatKelas}. Nilai asli tetap bisa diedit.`
+          : 'Seluruh nilai kembali memakai nilai asli guru.',
+      });
+      return true;
+    } catch (err) {
+      console.error('Gagal menerapkan konversi setingkat:', err);
+      toast({ title: 'Gagal menyimpan konversi', description: pesanError(err), variant: 'destructive' });
+      return false;
+    } finally {
+      setMenyimpanKonversi(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -694,8 +799,11 @@ export default function InputNilaiKelas() {
             setActiveLabelId={setActiveLabelId}
             totalTerisi={totalTerisi}
             konversi={konversiEfektif}
-            setKonversi={ubahKonversi}
             rentangAsli={rentangAsli}
+            onAktifkanKonversi={() => setDialogKonversi(true)}
+            onSimpanTarget={(t) => terapkanKonversi({ aktif: true, ...t })}
+            onNonaktifkanKonversi={() => terapkanKonversi({ aktif: false })}
+            menyimpanKonversi={menyimpanKonversi}
             tingkat={tingkatKelas}
             labelKombinasi={isHarianKategori ? 'Nilai Harian' : `Nilai Ujian ${kelasFormData.jenis_penilaian || ''}`.trim()}
           />
@@ -737,6 +845,25 @@ export default function InputNilaiKelas() {
           </div>
         </div>
       </form>
+
+      <KonversiTingkatDialog
+        open={dialogKonversi}
+        onOpenChange={setDialogKonversi}
+        konversi={konversiEfektif}
+        kelasLabels={kelasLabels}
+        kelasNilaiData={kelasNilaiData}
+        kelasSatuTingkat={kelasSatuTingkat}
+        siswaList={siswaList}
+        nilaiTingkat={nilaiTingkat}
+        isHarianKategori={isHarianKategori}
+        jenisPenilaian={kelasFormData.jenis_penilaian}
+        kkmPts={kkmPts}
+        kelasIdAktif={kelasFormData.kelas_id}
+        tingkat={tingkatKelas}
+        labelKombinasi={isHarianKategori ? 'Nilai Harian' : `Nilai Ujian ${kelasFormData.jenis_penilaian || ''}`.trim()}
+        menyimpan={menyimpanKonversi}
+        onSimpan={(t) => terapkanKonversi({ aktif: true, ...t })}
+      />
     </div>
   );
 }

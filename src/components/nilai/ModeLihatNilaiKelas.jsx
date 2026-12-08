@@ -59,7 +59,7 @@ export default function ModeLihatNilaiKelas({ hasil, memuat, kkm = 75 }) {
               <tr>
                 <th rowSpan={2} className="border border-slate-200 px-2 py-1.5 text-center font-semibold">No</th>
                 <th rowSpan={2} className="border border-slate-200 px-2 py-1.5 text-center font-semibold">NIS</th>
-                <th rowSpan={2} className="border border-slate-200 px-2 py-1.5 text-left font-semibold">Nama Siswa</th>
+                <th rowSpan={2} className="sticky left-0 z-30 border border-slate-200 bg-slate-100 px-2 py-1.5 text-left font-semibold shadow-[2px_0_4px_-2px_rgba(15,23,42,0.18)]">Nama Siswa</th>
                 {kolomHarian.length > 0 && (
                   <th colSpan={kolomHarian.length} className="border border-slate-200 px-2 py-1.5 text-center font-bold text-emerald-700">Nilai Harian</th>
                 )}
@@ -86,7 +86,7 @@ export default function ModeLihatNilaiKelas({ hasil, memuat, kkm = 75 }) {
                 <tr key={r.siswa_id} className={i % 2 ? 'bg-slate-50/60' : 'bg-white'}>
                   <td className="border border-slate-200 px-2 py-1.5 text-center tabular-nums text-slate-400">{i + 1}</td>
                   <td className="border border-slate-200 px-2 py-1.5 text-center tabular-nums text-slate-500">{r.nis || '-'}</td>
-                  <td className="border border-slate-200 px-2 py-1.5 font-medium text-slate-700">{r.nama}</td>
+                  <td className={`sticky left-0 z-20 border border-slate-200 px-2 py-1.5 font-medium text-slate-700 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.14)] ${i % 2 ? 'bg-slate-50' : 'bg-white'}`}>{r.nama}</td>
                   {kolomHarian.map(k => (
                     <td key={`h-${r.siswa_id}-${k}`} className="border border-slate-200 px-2 py-1.5 text-center tabular-nums text-slate-700">{fmt(r.harian?.[k])}</td>
                   ))}

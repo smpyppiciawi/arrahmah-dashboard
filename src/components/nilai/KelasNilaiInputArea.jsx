@@ -22,7 +22,8 @@ export default function KelasNilaiInputArea({
   setNilaiCell, tambahLabel, ubahLabel, simpanLabel, hapusLabel,
   mintaHapus, deskripsiHapus, menyimpanLabel, catatanLabel,
   activeLabelId, setActiveLabelId, totalTerisi,
-  konversi, setKonversi, labelKombinasi, rentangAsli, tingkat,
+  konversi, labelKombinasi, rentangAsli, tingkat,
+  onAktifkanKonversi, onSimpanTarget, onNonaktifkanKonversi, menyimpanKonversi,
 }) {
   const [pendingKolom, setPendingKolom] = useState(null);
   const [hapusOpen, setHapusOpen] = useState(false);
@@ -96,10 +97,13 @@ export default function KelasNilaiInputArea({
               <div className="flex flex-wrap items-end gap-3">
                 <KonversiRentangBar
                   konversi={konversi}
-                  onChange={setKonversi}
                   labelKombinasi={labelKombinasi}
                   rentangAsli={rentangAsli}
                   tingkat={tingkat}
+                  onAktifkan={onAktifkanKonversi}
+                  onSimpanTarget={onSimpanTarget}
+                  onNonaktifkan={onNonaktifkanKonversi}
+                  menyimpan={menyimpanKonversi}
                 />
                 {isHarianKategori && tambahButton()}
               </div>
@@ -301,10 +305,13 @@ export default function KelasNilaiInputArea({
 
               <KonversiRentangBar
                 konversi={konversi}
-                onChange={setKonversi}
                 labelKombinasi={labelKombinasi}
                 rentangAsli={rentangAsli}
                 tingkat={tingkat}
+                onAktifkan={onAktifkanKonversi}
+                onSimpanTarget={onSimpanTarget}
+                onNonaktifkan={onNonaktifkanKonversi}
+                menyimpan={menyimpanKonversi}
               />
 
               {isHarianKategori && tambahButton('w-full')}
