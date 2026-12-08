@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -13,6 +15,13 @@ import { ListOrdered, Loader2, ShieldCheck, AlertTriangle, RefreshCw } from 'luc
 
 const pesanError = (err) => err?.response?.data?.error || err?.message || 'Terjadi kesalahan pada server';
 
+const MODE_OPTIONS = [
+  { value: 'otomatis', label: 'Otomatis per tingkat' },
+  { value: 'tambah', label: 'Tambah kolom yang belum ada' },
+  { value: 'lengkap', label: 'Lengkap (tambah + samakan nama & urutan)' },
+  { value: 'urutan', label: 'Urutan saja' },
+];
+
 const Stat = ({ label, value, tone = 'text-slate-700' }) => (
   <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
     <p className="text-[11px] font-medium text-slate-500">{label}</p>
@@ -20,28 +29,59 @@ const Stat = ({ label, value, tone = 'text-slate-700' }) => (
   </div>
 );
 
+const Field = ({ label, children }) => (
+  <label className="block space-y-1">
+    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</span>
+    {children}
+  </label>
+);
+
 /**
  * Sinkronisasi kolom (label) & urutan Nilai Harian antar rombel setingkat.
- * Acuan = rombel A. Hanya menambah kolom dan menyusun urutan; angka nilai tidak
+ * Acuan = rombel A. Berlaku untuk semua rombel pada tingkat tersebut, berapa pun
+ * jumlahnya, termasuk rombel yang belum punya kolom sama sekali. Angka nilai tidak
  * pernah dibuat, diubah, atau dihapus.
  */
 export default function SinkronLabelTingkatCard({ tahunAjaranAktif }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [tingkat, setTingkat] = useState('semua');
+  const [mapel, setMapel] = useState('semua');
+  const [semester, setSemester] = useState('Ganjil');
+  const [tahunAjaran, setTahunAjaran] = useState(tahunAjaranAktif || '');
+  const [mode, setMode] = useState('otomatis');
   const [data, setData] = useState(null);
   const [memeriksa, setMemeriksa] = useState(false);
   const [menerapkan, setMenerapkan] = useState(false);
   const [konfirmasi, setKonfirmasi] = useState(false);
 
+  const { data: mapelList = [] } = useQuery({
+    queryKey: ['mapel-list'],
+    queryFn: () => base44.entities.Mapel.list('nama'),
+  });
+
+  useEffect(() => {
+    if (tahunAjaranAktif && !tahunAjaran) setTahunAjaran(tahunAjaranAktif);
+  }, [tahunAjaranAktif]);
+
+  // Pratinjau lama tidak boleh dipakai untuk setelan yang berbeda
+  useEffect(() => { setData(null); }, [tingkat, mapel, semester, tahunAjaran, mode]);
+
+  const susunBody = (terapkan) => {
+    const body = { semester, tahun_ajaran: tahunAjaran, terapkan, ringkas: true };
+    if (tingkat !== 'semua') body.tingkat = [tingkat];
+    if (mapel !== 'semua') body.mapel = [mapel];
+    if (mode !== 'otomatis') {
+      const daftarTingkat = tingkat === 'semua' ? ['7', '8', '9'] : [tingkat];
+      body.mode = daftarTingkat.reduce((acc, t) => ({ ...acc, [t]: mode }), {});
+    }
+    return body;
+  };
+
   const jalankan = async (terapkan) => {
     if (terapkan) setMenerapkan(true); else setMemeriksa(true);
     try {
-      const res = await base44.functions.invoke('sinkronLabelTingkat', {
-        semester: 'Ganjil',
-        tahun_ajaran: tahunAjaranAktif,
-        terapkan,
-        ringkas: true,
-      });
+      const res = await base44.functions.invoke('sinkronLabelTingkat', susunBody(terapkan));
       if (res?.data?.error) throw new Error(res.data.error);
       setData(res.data);
       if (terapkan) {
@@ -63,6 +103,7 @@ export default function SinkronLabelTingkatCard({ tahunAjaranAktif }) {
 
   const ringkas = data?.ringkasan;
   const kombinasiBerubah = (data?.per_kombinasi || []).filter((k) => k.ada_perubahan);
+  const adaKerja = ringkas && (ringkas.label_akan_dibuat > 0 || ringkas.urutan_akan_diubah > 0);
 
   return (
     <Card>
@@ -75,19 +116,67 @@ export default function SinkronLabelTingkatCard({ tahunAjaranAktif }) {
       <CardContent className="space-y-4">
         <p className="text-sm text-slate-600">
           Menyamakan kolom (label) dan urutan Nilai Harian seluruh rombel pada tingkat yang sama dengan
-          rombel A sebagai acuan. Hanya kolom dan urutannya yang disesuaikan — angka nilai tidak dibuat,
+          rombel A sebagai acuan, berapa pun jumlah rombel setingkatnya — termasuk rombel yang belum
+          punya kolom sama sekali. Hanya kolom dan urutannya yang disesuaikan; angka nilai tidak dibuat,
           tidak diubah, dan tidak dihapus. Label yang ejaannya berbeda hanya ditandai untuk ditinjau.
         </p>
 
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Tingkat">
+            <Select value={tingkat} onValueChange={setTingkat}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="semua">Semua tingkat</SelectItem>
+                <SelectItem value="7">Tingkat 7</SelectItem>
+                <SelectItem value="8">Tingkat 8</SelectItem>
+                <SelectItem value="9">Tingkat 9</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Mata Pelajaran">
+            <Select value={mapel} onValueChange={setMapel}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="semua">Semua mapel</SelectItem>
+                {mapelList.map((m) => (
+                  <SelectItem key={m.id} value={m.nama}>{m.nama}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Mode">
+            <Select value={mode} onValueChange={setMode}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {MODE_OPTIONS.map((m) => (
+                  <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Semester">
+            <Select value={semester} onValueChange={setSemester}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Ganjil">Ganjil</SelectItem>
+                <SelectItem value="Genap">Genap</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Tahun Ajaran">
+            <Input value={tahunAjaran} onChange={(e) => setTahunAjaran(e.target.value)} placeholder="2026/2027" />
+          </Field>
+        </div>
+
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => jalankan(false)} disabled={memeriksa || menerapkan} className="gap-2">
+          <Button variant="outline" onClick={() => jalankan(false)} disabled={memeriksa || menerapkan || !tahunAjaran} className="gap-2">
             {memeriksa ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
             {data ? 'Periksa Ulang' : 'Periksa Dampak'}
           </Button>
           <Button
             className="gap-2 bg-indigo-600 hover:bg-indigo-700"
             onClick={() => setKonfirmasi(true)}
-            disabled={!data || menerapkan || memeriksa || (ringkas.label_akan_dibuat === 0 && ringkas.urutan_akan_diubah === 0)}
+            disabled={!adaKerja || menerapkan || memeriksa}
           >
             {menerapkan ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
             Terapkan Sinkronisasi

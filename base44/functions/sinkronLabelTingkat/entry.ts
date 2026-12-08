@@ -92,6 +92,25 @@ export default async function (req: Request): Promise<Response> {
       r.labelNilai.set(label, lama === undefined ? waktu : Math.min(lama, waktu));
     });
 
+    // Rombel yang belum punya label maupun nilai sama sekali (mis. 7E–7F) tetap ikut
+    // disinkronkan: setiap rombel pada tingkat yang sama dimasukkan ke semua kombinasi
+    // tingkat + mapel yang ada, berapa pun jumlah rombel setingkatnya.
+    const mapelPerTingkat = new Map<string, string[]>();
+    grup.forEach((g) => {
+      const daftar = mapelPerTingkat.get(g.tingkat) || [];
+      if (!daftar.includes(g.mapel)) daftar.push(g.mapel);
+      mapelPerTingkat.set(g.tingkat, daftar);
+    });
+    kelasAll.forEach((k: any) => {
+      const nama = teks(k?.nama_kelas);
+      const tingkat = teks(k?.tingkat) || tingkatDariNama(nama);
+      const ta = teks(k?.tahun_ajaran);
+      if (ta && ta !== tahunAjaran) return;
+      const daftarMapel = mapelPerTingkat.get(tingkat);
+      if (!daftarMapel) return;
+      daftarMapel.forEach((m) => pastikanRombel(teks(k.id), m));
+    });
+
     const rencanaBuat: any[] = [];
     const rencanaUrutan: any[] = [];
     const rencanaGantiNama: any[] = [];
@@ -183,7 +202,8 @@ export default async function (req: Request): Promise<Response> {
           acuanLabels.forEach((ref, i) => {
             const ada = pasangan.get(i);
             if (!ada) {
-              if (mode === "urutan") return; // mode urutan tidak menambah kolom
+              // mode urutan tidak menambah kolom, kecuali rombel belum punya kolom sama sekali
+              if (mode === "urutan" && labelAda.length > 0) return;
               finalOrder.push({ record: null, text: ref.text });
               dibuat.push(ref.text);
               return;
