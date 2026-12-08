@@ -26,7 +26,10 @@ export function useLabelHarian({
 
   const { data: labelServer = [] } = useQuery({
     queryKey: ['label-harian', labelKey],
-    queryFn: () => muatLabelHarian({ tingkat: tingkatKelas, mapel, semester, tahun_ajaran }),
+    queryFn: () => muatLabelHarian({
+      tingkat: tingkatKelas, mapel, semester, tahun_ajaran,
+      kelasIds: kelasSatuTingkat.map(k => k.id),
+    }),
     enabled: enabled && isHarianKategori && !!tingkatKelas,
     staleTime: 30000,
   });
@@ -172,7 +175,7 @@ export function useLabelHarian({
   const deskripsiHapus = hapusInfo
     ? hapusInfo.legacy
       ? 'Kolom ini berasal dari nilai lama yang sudah tersimpan dan dibiarkan apa adanya.'
-      : `Label "${hapusInfo.teks}" akan dihapus dari seluruh kelas tingkat ${tingkatKelas}.${hapusInfo.jumlah > 0 ? ` ${hapusInfo.jumlah} nilai di ${hapusInfo.rombel} kelas ikut terhapus.` : ' Belum ada nilai terisi pada kolom ini.'} Tindakan ini tidak dapat dibatalkan.`
+      : `Kolom Nilai "${hapusInfo.teks}" beserta seluruh nilainya akan dihapus dari SEMUA kelas tingkat ${tingkatKelas}.${hapusInfo.jumlah > 0 ? ` ${hapusInfo.jumlah} nilai di ${hapusInfo.rombel} kelas ikut terhapus.` : ' Belum ada nilai terisi pada kolom ini.'} Tindakan ini tidak dapat dibatalkan.`
     : 'Apakah Anda yakin ingin menghapus kolom label ini?';
 
   return {
