@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Lock } from 'lucide-react';
 import { validasiKonversi } from '@/lib/nilaiKonversi';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -32,9 +33,13 @@ export default function KonversiRentangBar({ konversi, onChange, labelKombinasi 
             inputMode="decimal"
             placeholder={f.ph}
             value={konversi[f.key]}
+            disabled={!konversi.aktif}
+            title={konversi.aktif ? undefined : 'Aktifkan konversi nilai untuk mengisi rentang'}
             onChange={(e) => set({ [f.key]: e.target.value })}
-            className={`h-8 w-[92px] rounded-[7px] border bg-white px-2 text-right text-xs font-semibold tabular-nums text-slate-700 shadow-[inset_0_1px_2px_rgba(15,23,42,0.03)] transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/35 lg:w-[118px] xl:w-[132px] ${
-              pesan ? 'border-red-300' : 'border-slate-300'
+            className={`h-8 w-[92px] rounded-[7px] border px-2 text-right text-xs font-semibold tabular-nums shadow-[inset_0_1px_2px_rgba(15,23,42,0.03)] transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/35 disabled:cursor-not-allowed lg:w-[118px] xl:w-[132px] ${
+              konversi.aktif
+                ? `bg-white text-slate-700 ${pesan ? 'border-red-300' : 'border-slate-300'}`
+                : 'border-slate-200 bg-slate-100 text-slate-400'
             }`}
           />
         </label>
@@ -48,7 +53,10 @@ export default function KonversiRentangBar({ konversi, onChange, labelKombinasi 
             : 'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 hover:shadow-sm'
         }`}
       >
-        {konversi.aktif ? 'Aktif' : 'Nonaktif'}
+        <span className="inline-flex items-center gap-1">
+          {!konversi.aktif && <Lock className="h-3 w-3" />}
+          {konversi.aktif ? 'Aktif' : 'Nonaktif'}
+        </span>
       </button>
 
       <AlertDialog open={konfirmasi} onOpenChange={setKonfirmasi}>

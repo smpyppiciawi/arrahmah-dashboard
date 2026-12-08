@@ -267,7 +267,11 @@ export default function InputNilaiKelas() {
     }
     if (memuatNilai) return;
     const samaCombo = comboKey === lastComboRef.current;
-    if (!samaCombo) lastComboRef.current = comboKey;
+    if (!samaCombo) {
+      lastComboRef.current = comboKey;
+      // Kolom nilai kembali terkunci saat guru berganti kelas/mapel/jenis ujian
+      setActiveLabelId(null);
+    }
     const kelas = kelasList.find(k => k.id === kelasFormData.kelas_id);
     const roster = siswaList.filter(s => s.kelas_id === kelasFormData.kelas_id).sort((a, b) => a.nama.localeCompare(b.nama));
     setKelasNilaiData(prev => roster.map(s => {
@@ -650,9 +654,11 @@ export default function InputNilaiKelas() {
                 <>
                   <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Menyimpan…
                 </>
-              ) : totalTerisi > 0
-                ? `Simpan Nilai (${totalTerisi})`
-                : (perluSimpanKonversi ? 'Simpan Konversi' : 'Simpan Nilai')}
+              ) : konversi.aktif ? (
+                `Simpan Konversi${totalTerisi > 0 ? ` (${totalTerisi})` : ''}`
+              ) : totalTerisi > 0 ? (
+                `Simpan Nilai (${totalTerisi})`
+              ) : (perluSimpanKonversi ? 'Simpan Konversi' : 'Simpan Nilai')}
             </Button>
             )}
           </div>

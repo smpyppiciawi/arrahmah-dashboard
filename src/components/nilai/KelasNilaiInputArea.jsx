@@ -30,7 +30,10 @@ export default function KelasNilaiInputArea({
   const kolomList = isHarianKategori ? kelasLabels : [{ id: 'ujian', text: '', exKey: 'ujian' }];
   const activeKolom = isHarianKategori ? kelasLabels.find(l => l.id === activeLabelId) || null : kolomList[0];
   const activeIndex = activeKolom ? kolomList.findIndex(k => k.id === activeKolom.id) : -1;
-  const isEditable = (id) => !isHarianKategori || activeLabelId === id;
+  // Nilai Ujian ikut terkunci seperti Nilai Harian begitu awal inputnya sudah tersimpan.
+  const ujianTersimpan = !isHarianKategori && kelasNilaiData.some(i => !!i.existing.ujian);
+  const ujianTerbuka = !isHarianKategori && activeLabelId === 'ujian';
+  const isEditable = (id) => (isHarianKategori ? activeLabelId === id : !ujianTersimpan || ujianTerbuka);
   const tersimpan = kelasNilaiData.filter(i => Object.keys(i.existing).length > 0).length;
   const showTable = kelasNilaiData.length > 0;
 
@@ -38,7 +41,7 @@ export default function KelasNilaiInputArea({
   const pesanKonversi = validasiKonversi(konversi || {});
 
   const mintaAktif = (kolom) => {
-    if (!isHarianKategori || isEditable(kolom.id)) return;
+    if (isEditable(kolom.id)) return;
     setPendingKolom(kolom);
   };
   const konfirmasiAktif = () => {
@@ -139,6 +142,29 @@ export default function KelasNilaiInputArea({
               )
             )}
 
+            {!isHarianKategori && ujianTersimpan && (
+              ujianTerbuka ? (
+                <div className="shrink-0 px-4 py-2.5 bg-amber-50/70 border-b border-amber-100 flex flex-wrap items-center gap-3">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500 text-white text-[11px] font-bold">
+                    <Pencil className="w-3 h-3" /> Mengedit Nilai {jenisPenilaian || 'Ujian'}
+                  </span>
+                  <p className="min-w-[200px] flex-1 text-[11px] text-amber-800">
+                    Nilai sudah tersimpan — perubahan menimpa nilai sebelumnya saat Anda menyimpan.
+                  </p>
+                  <Button type="button" size="sm" variant="outline" className="h-9 bg-white" onClick={() => setActiveLabelId(null)}>
+                    <Lock className="w-3.5 h-3.5 mr-1" /> Selesai
+                  </Button>
+                </div>
+              ) : (
+                <div className="shrink-0 flex items-center gap-1.5 border-b border-slate-100 bg-slate-50 px-4 py-2">
+                  <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-slate-400" />
+                    Nilai {jenisPenilaian || 'Ujian'} sudah tersimpan &amp; terkunci. Klik judul kolom atau sel nilai untuk mengubahnya.
+                  </p>
+                </div>
+              )
+            )}
+
             {/* Satu-satunya area yang bergeser (vertikal & horizontal) */}
             <div className="flex-1 min-h-0 overflow-auto">
               <table className="w-max min-w-full text-sm border-separate border-spacing-0">
@@ -148,7 +174,7 @@ export default function KelasNilaiInputArea({
                       Nama Siswa
                     </th>
                     {kolomList.map((k, i) => {
-                      const aktif = isHarianKategori && isEditable(k.id);
+                      const aktif = isEditable(k.id);
                       return (
                         <th
                           key={k.id}
@@ -163,7 +189,7 @@ export default function KelasNilaiInputArea({
                           >
                             <span className={`inline-flex items-center gap-1 text-xs font-bold ${aktif ? 'text-amber-700' : 'text-slate-600'}`}>
                               {isHarianKategori ? `Nilai ${i + 1}` : `Nilai ${jenisPenilaian || 'Ujian'}`}
-                              {isHarianKategori && !aktif && <Lock className="w-3 h-3 text-slate-400" />}
+                              {!aktif && <Lock className="w-3 h-3 text-slate-400" />}
                             </span>
                             {isHarianKategori && (
                               <span className={`text-[10px] max-w-[100px] truncate ${aktif ? 'text-amber-700 font-medium' : 'text-slate-400'}`}>
@@ -329,6 +355,22 @@ export default function KelasNilaiInputArea({
                   Semua nilai terkunci. Ketuk Nilai 1, Nilai 2, … di atas untuk mulai mengedit.
                 </p>
               )}
+              {!isHarianKategori && ujianTersimpan && !ujianTerbuka && (
+                <p className="text-[11px] text-slate-500 flex items-start gap-1.5 leading-relaxed">
+                  <Lock className="w-3.5 h-3.5 text-slate-400 flex-shrink-0 mt-0.5" />
+                  Nilai {jenisPenilaian || 'Ujian'} sudah tersimpan &amp; terkunci. Ketuk nilai siswa untuk mengubahnya.
+                </p>
+              )}
+              {ujianTerbuka && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] leading-snug text-amber-700">
+                    Mengedit Nilai {jenisPenilaian || 'Ujian'} — perubahan menimpa nilai tersimpan.
+                  </p>
+                  <Button type="button" size="sm" variant="outline" className="h-8 flex-none px-2.5" onClick={() => setActiveLabelId(null)} title="Selesai mengedit">
+                    <Lock className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Daftar siswa — semua nilai tetap terlihat */}
@@ -354,9 +396,14 @@ export default function KelasNilaiInputArea({
                               onFocus={(e) => e.target.select()}
                             />
                           ) : (
-                            <span className={`w-[76px] flex-shrink-0 h-9 rounded-lg border flex items-center justify-center text-sm font-semibold ${readClass(val)}`}>
+                            <button
+                              type="button"
+                              onClick={() => mintaAktif(kolomAktif)}
+                              className={`w-[76px] flex-shrink-0 h-9 rounded-lg border flex items-center justify-center text-sm font-semibold transition-colors hover:ring-2 hover:ring-amber-300 ${readClass(val)}`}
+                              title="Ketuk untuk mengedit kolom ini"
+                            >
                               {nilaiTeks(val)}
-                            </span>
+                            </button>
                           )
                         ) : null}
                       </div>
@@ -405,13 +452,20 @@ export default function KelasNilaiInputArea({
       <Dialog open={!!pendingKolom} onOpenChange={(v) => !v && setPendingKolom(null)}>
         <DialogContent className="w-[92vw] max-w-sm">
           <DialogHeader>
-            <DialogTitle>Aktifkan Kolom Nilai</DialogTitle>
+            <DialogTitle>{pendingKolom && !isHarianKategori ? 'Ubah Nilai Tersimpan' : 'Aktifkan Kolom Nilai'}</DialogTitle>
             <DialogDescription>
               Anda akan mengedit{' '}
               <span className="font-semibold text-slate-800">
-                {pendingKolom ? `Nilai ${kolomList.findIndex(k => k.id === pendingKolom.id) + 1}` : 'Nilai'}
+                {pendingKolom
+                  ? (isHarianKategori
+                    ? `Nilai ${kolomList.findIndex(k => k.id === pendingKolom.id) + 1}`
+                    : `Nilai ${jenisPenilaian || 'Ujian'}`)
+                  : 'Nilai'}
                 {pendingKolom?.text ? ` (${pendingKolom.text})` : ''}
-              </span>? Kolom nilai lain tetap terkunci dan hanya bisa dilihat.
+              </span>?{' '}
+              {isHarianKategori
+                ? 'Kolom nilai lain tetap terkunci dan hanya bisa dilihat.'
+                : 'Nilai yang sudah tersimpan akan ditimpa saat Anda menyimpan.'}
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2 justify-end pt-1">
