@@ -1,5 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { validasiKonversi } from '@/lib/nilaiKonversi';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 const FIELD = [
   { key: 'asliMin', label: 'Nilai Asli Terendah', ph: '10' },
@@ -11,8 +15,10 @@ const FIELD = [
 /**
  * Kontrol rentang konversi nilai — sebaris dengan judul Daftar Siswa.
  * Hanya batas rentang & sakelar aktif; pratinjau ada di kolom tabel dan rerata di bawah daftar.
+ * Menyalakan/mematikan konversi selalu lewat konfirmasi karena menentukan sumber nilai akhir.
  */
 export default function KonversiRentangBar({ konversi, onChange }) {
+  const [konfirmasi, setKonfirmasi] = useState(false);
   const set = (patch) => onChange({ ...konversi, ...patch });
   const pesan = validasiKonversi(konversi);
 
@@ -35,7 +41,7 @@ export default function KonversiRentangBar({ konversi, onChange }) {
       ))}
       <button
         type="button"
-        onClick={() => set({ aktif: !konversi.aktif })}
+        onClick={() => setKonfirmasi(true)}
         className={`h-8 flex-none rounded-[7px] border px-3 text-[11px] font-bold transition-all duration-200 active:translate-y-px ${
           konversi.aktif
             ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
@@ -44,6 +50,42 @@ export default function KonversiRentangBar({ konversi, onChange }) {
       >
         {konversi.aktif ? 'Aktif' : 'Nonaktif'}
       </button>
+
+      <AlertDialog open={konfirmasi} onOpenChange={setKonfirmasi}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {konversi.aktif ? 'Nonaktifkan konversi nilai?' : 'Aktifkan konversi nilai?'}
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-slate-600">
+                {konversi.aktif ? (
+                  <p>
+                    Rerata Nilai Harian &amp; Rerata Nilai Ujian kembali memakai <strong>nilai asli</strong> guru.
+                    Nilai Akhir di Pengelolaan dan Buku Induk ikut memakai nilai asli tersebut.
+                  </p>
+                ) : (
+                  <p>
+                    Rerata Nilai Harian &amp; Rerata Nilai Ujian memakai <strong>hasil konversi</strong>.
+                    Rerata konversi itulah yang menjadi hitungan Nilai Akhir di Pengelolaan dan bermuara
+                    pada nilai di Buku Induk.
+                  </p>
+                )}
+                <p>
+                  Nilai asli pada kolom Nilai tidak berubah. Klik <strong>Simpan</strong> setelah ini agar
+                  berlaku untuk seluruh nilai kelas &amp; mata pelajaran ini.
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={() => set({ aktif: !konversi.aktif })}>
+              {konversi.aktif ? 'Ya, nonaktifkan' : 'Ya, aktifkan'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

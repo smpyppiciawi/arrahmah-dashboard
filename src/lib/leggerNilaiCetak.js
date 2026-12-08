@@ -49,7 +49,16 @@ export function cetakLeggerNilai({
   rerataHarian = null,
   rerataUjian = null,
   konversiAktif = false,
+  kkm = 75,
+  modeNilai = 'Nilai',
 }) {
+  // Mode Kriteria (pengaturan Mode Nilai) mencetak Tuntas / Belum Tuntas, bukan angka.
+  const kriteria = modeNilai === 'Kriteria';
+  const sel = (v) => {
+    if (typeof v !== 'number' || Number.isNaN(v)) return '';
+    if (!kriteria) return num(v);
+    return v >= kkm ? 'Tuntas' : 'Belum Tuntas';
+  };
   const kolomRerata = (ambil, kunci) => {
     const nilai = rows.map(r => ambil(r)?.[kunci]).filter(v => typeof v === 'number' && !Number.isNaN(v));
     return nilai.length ? nilai.reduce((a, b) => a + b, 0) / nilai.length : null;
@@ -80,21 +89,21 @@ export function cetakLeggerNilai({
       <td class="c">${i + 1}</td>
       <td class="c">${esc(r.nis || '')}</td>
       <td class="nama">${esc(r.nama || '')}</td>
-      ${kolomHarian.map(k => `<td class="c">${num(r.harian?.[k])}</td>`).join('')}
-      ${kolomUjian.map(j => `<td class="c">${num(r.ujian?.[j])}</td>`).join('')}
-      <td class="c">${num(r.rerataHarian)}</td>
-      <td class="c">${num(r.rerataUjian)}</td>
-      <td class="c"><b>${num(r.nilaiAkhir)}</b></td>
+      ${kolomHarian.map(k => `<td class="c">${sel(r.harian?.[k])}</td>`).join('')}
+      ${kolomUjian.map(j => `<td class="c">${sel(r.ujian?.[j])}</td>`).join('')}
+      <td class="c">${sel(r.rerataHarian)}</td>
+      <td class="c">${sel(r.rerataUjian)}</td>
+      <td class="c"><b>${sel(r.nilaiAkhir)}</b></td>
     </tr>`).join('');
 
   const barisRerata = `
     <tr>
       <td class="c" colspan="3">RERATA KELAS</td>
-      ${kolomHarian.map(k => `<td class="c">${num(kolomRerata(r => r.harian, k))}</td>`).join('')}
-      ${kolomUjian.map(j => `<td class="c">${num(kolomRerata(r => r.ujian, j))}</td>`).join('')}
-      <td class="c">${num(rerataHarian)}</td>
-      <td class="c">${num(rerataUjian)}</td>
-      <td class="c">${num(rataNilaiAkhir)}</td>
+      ${kolomHarian.map(k => `<td class="c">${sel(kolomRerata(r => r.harian, k))}</td>`).join('')}
+      ${kolomUjian.map(j => `<td class="c">${sel(kolomRerata(r => r.ujian, j))}</td>`).join('')}
+      <td class="c">${sel(rerataHarian)}</td>
+      <td class="c">${sel(rerataUjian)}</td>
+      <td class="c">${sel(rataNilaiAkhir)}</td>
     </tr>`;
 
   const alamat = [profil.alamat_jalan, profil.desa_kelurahan, profil.kecamatan, profil.kab_kota, profil.kode_pos]
@@ -128,6 +137,7 @@ export function cetakLeggerNilai({
       <tr><td>Guru Mata Pelajaran</td><td>:</td><td>${esc(guru || '-')}</td></tr>
       <tr><td>Jumlah Siswa</td><td>:</td><td>${rows.length}</td></tr>
       <tr><td>Nilai Ditampilkan</td><td>:</td><td>${konversiAktif ? 'Nilai Konversi' : 'Nilai Asli'}</td></tr>
+      <tr><td>Mode Nilai</td><td>:</td><td>${kriteria ? 'Kriteria (Tuntas / Belum Tuntas)' : 'Nilai Angka'}</td></tr>
     </table>
   </div>
 
@@ -137,7 +147,7 @@ export function cetakLeggerNilai({
     <tfoot>${barisRerata}</tfoot>
   </table>
 
-  <p class="catatan">Nilai Akhir Rapor dihitung dengan rumus yang sama seperti Pengelolaan Nilai.${konversiAktif ? ' Nilai yang tercantum adalah nilai konversi.' : ''}</p>
+  <p class="catatan">Nilai Akhir Rapor dihitung dengan rumus yang sama seperti Pengelolaan Nilai.${konversiAktif ? ' Nilai yang tercantum adalah nilai konversi.' : ' Nilai yang tercantum adalah nilai asli guru.'}${kriteria ? ` Tuntas bila nilai ≥ KKM ${kkm}.` : ''}</p>
 
   <div class="ttd">
     <div class="kolom">

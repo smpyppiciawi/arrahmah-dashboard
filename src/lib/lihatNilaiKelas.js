@@ -1,4 +1,4 @@
-import { nilaiEfektifRecord } from '@/lib/nilaiKonversi';
+import { nilaiEfektifRecord, konversiAktifRecord } from '@/lib/nilaiKonversi';
 import { isJenisHarian, isJenisUjian, nilaiAkhirRapor } from '@/lib/nilaiAkhir';
 
 // Urutan kolom Nilai Ujian pada Mode Lihat Nilai
@@ -68,7 +68,6 @@ export function susunLihatNilai({ nilaiRows = [], siswaList = [], kelasId, semes
     rows,
     rerataHarian: rata(semuaHarian),
     rerataUjian: rata(semuaUjian),
-    konversiAktif: nilaiRows.some(n => !!n.konversi
-      || (angka(n.nilai_konversi) && angka(n.nilai_asli) && n.nilai_konversi !== n.nilai_asli)),
+    konversiAktif: nilaiRows.some(n => konversiAktifRecord(n)),
   };
 }

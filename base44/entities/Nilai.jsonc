@@ -63,7 +63,7 @@
     },
     "nilai": {
       "type": "number",
-      "description": "Nilai efektif yang dipakai seluruh sistem (Pengelolaan, Buku Induk, ketuntasan). Berisi hasil pembulatan konversi bila nilai dikonversi, atau nilai asli bila tidak dikonversi."
+      "description": "Nilai asli yang diketik guru pada kolom Nilai. Tidak pernah ditimpa hasil konversi."
     },
     "nilai_asli": {
       "type": "number",
@@ -71,7 +71,12 @@
     },
     "nilai_konversi": {
       "type": "number",
-      "description": "Hasil pembulatan konversi rentang. Sama dengan nilai bila tidak dikonversi. Menandai record sudah dikonversi."
+      "description": "Hasil pembulatan konversi rentang dari nilai asli. Hanya dipakai bila konversi_aktif = true."
+    },
+    "konversi_aktif": {
+      "type": "boolean",
+      "default": false,
+      "description": "True = rerata, Nilai Akhir, Pengelolaan, dan Buku Induk memakai nilai_konversi. False = memakai nilai asli. Mengikuti status tombol Konversi saat nilai disimpan."
     },
     "nilai_konversi_desimal": {
       "type": "number",

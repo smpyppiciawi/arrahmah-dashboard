@@ -4,9 +4,18 @@ import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useActiveAcademicYear } from '@/context/ActiveAcademicYearContext';
 import { getTingkatAktif } from '@/lib/fotoSiswa';
+import { nilaiEfektifRecord } from '@/lib/nilaiKonversi';
 import { ChevronRight, User } from 'lucide-react';
 
-const isTuntas = (n) => (n.status_ketuntasan ? n.status_ketuntasan === 'Tuntas' : (n.nilai || 0) >= (n.kkm || 75));
+// Nilai yang tampil mengikuti keaktifan konversi (konversi bila tombol Konversi aktif).
+const nilaiTampil = (n) => {
+  const v = nilaiEfektifRecord(n);
+  return typeof v === 'number' ? v : null;
+};
+const isTuntas = (n) => {
+  const v = nilaiTampil(n);
+  return v !== null && v >= (n.kkm || 75);
+};
 
 export default function NilaiSection({ siswa, nilaiList = [] }) {
   const [selectedMapel, setSelectedMapel] = useState(null);
@@ -51,7 +60,7 @@ export default function NilaiSection({ siswa, nilaiList = [] }) {
         mapel,
         guru,
         records: [...records].sort((a, b) => new Date(b.created_date) - new Date(a.created_date)),
-        rata: records.length ? Math.round(records.reduce((s, n) => s + (n.nilai || 0), 0) / records.length) : 0,
+        rata: records.length ? Math.round(records.reduce((s, n) => s + (nilaiTampil(n) ?? 0), 0) / records.length) : 0,
         tuntas,
         belum: records.length - tuntas,
         semester: [...new Set(records.map(r => r.semester).filter(Boolean))].join(', '),
@@ -61,7 +70,7 @@ export default function NilaiSection({ siswa, nilaiList = [] }) {
   }, [nilaiAktif, pembelajaranList]);
 
   const totalTuntas = useMemo(() => nilaiAktif.filter(isTuntas).length, [nilaiAktif]);
-  const rataAll = nilaiAktif.length ? Math.round(nilaiAktif.reduce((s, n) => s + (n.nilai || 0), 0) / nilaiAktif.length) : 0;
+  const rataAll = nilaiAktif.length ? Math.round(nilaiAktif.reduce((s, n) => s + (nilaiTampil(n) ?? 0), 0) / nilaiAktif.length) : 0;
   const totalBelum = nilaiAktif.length - totalTuntas;
 
   // Rincian detail per semester untuk popup
@@ -186,7 +195,7 @@ export default function NilaiSection({ siswa, nilaiList = [] }) {
                       </div>
                       <div className="text-right shrink-0">
                         {!modeKriteria && (
-                          <p className={`text-lg font-black ${isTuntas(n) ? 'text-emerald-600' : 'text-red-500'}`}>{n.nilai}</p>
+                          <p className={`text-lg font-black ${isTuntas(n) ? 'text-emerald-600' : 'text-red-500'}`}>{nilaiTampil(n) ?? '-'}</p>
                         )}
                         <span className={`${modeKriteria ? 'text-[11px] px-3 py-1' : 'text-[9px] px-2 py-0.5'} font-bold rounded-full ${isTuntas(n) ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}`}>
                           {isTuntas(n) ? 'Tuntas' : 'Belum Tuntas'}

@@ -21,6 +21,18 @@ import { useToast } from "@/components/ui/use-toast";
 import { useActiveAcademicYear } from '@/context/ActiveAcademicYearContext';
 import { fetchAllNilai, fetchNilai } from '@/lib/nilaiLoad';
 import { semesterAktifSekarang, semesterTerkunci as hitungSemesterTerkunci } from '@/lib/semesterAktif';
+import { konversiNilai, konversiAktifRecord } from '@/lib/nilaiKonversi';
+
+// Hitung ulang hasil konversi dari parameter rentang yang tersimpan pada record,
+// sehingga mengubah nilai asli tidak menghapus riwayat konversinya.
+const konversiUlangRecord = (rec, nilaiAsli) => {
+  const k = rec?.konversi;
+  if (!k || typeof k.asli_min !== 'number' || typeof k.asli_max !== 'number') return null;
+  return konversiNilai(nilaiAsli, {
+    aktif: true, asliMin: k.asli_min, asliMax: k.asli_max,
+    targetMin: k.target_min, targetMax: k.target_max,
+  });
+};
 
 // Daftar mapel lama — hanya dipakai sebagai cadangan jika data Mapel kosong
 const MAPEL_FALLBACK = [
@@ -225,12 +237,18 @@ export default function Nilai() {
       return;
     }
     const labelHarian = isHarian ? String(formData.kompetensi_bab || '').trim() : '';
+    const nilaiAsli = Number(formData.nilai);
+    const hasilKonversi = konversiUlangRecord(editingData, nilaiAsli);
+    const nilaiKonversi = hasilKonversi ? hasilKonversi.bulat : nilaiAsli;
+    const nilaiPakai = konversiAktifRecord(editingData) ? nilaiKonversi : nilaiAsli;
     const payload = {
       ...formData,
       jenis_penilaian: isHarian ? 'Harian' : formData.jenis_penilaian,
       kompetensi_bab: labelHarian,
       label: labelHarian,
-      nilai: Number(formData.nilai), nilai_asli: Number(formData.nilai), nilai_konversi: Number(formData.nilai),
+      nilai: nilaiAsli, nilai_asli: nilaiAsli, nilai_konversi: nilaiKonversi,
+      nilai_konversi_desimal: hasilKonversi ? hasilKonversi.desimal : nilaiAsli,
+      status_ketuntasan: nilaiPakai >= kkmPts ? 'Tuntas' : 'Belum Tuntas',
       kkm: kkmPts, tahun_ajaran: formData.tahun_ajaran || activeAcademicYear || '',
     };
     if (editingData) updateMutation.mutate({ id: editingData.id, data: payload });
@@ -250,11 +268,15 @@ export default function Nilai() {
   const handleSheetSave = (nilai) => {
     if (!sheetRow) return;
     const numNilai = Number(batasiNilai(nilai) || 0);
+    const hasilKonversi = konversiUlangRecord(sheetRow, numNilai);
+    const nilaiKonversi = hasilKonversi ? hasilKonversi.bulat : numNilai;
+    const nilaiPakai = konversiAktifRecord(sheetRow) ? nilaiKonversi : numNilai;
     updateMutation.mutate({
       id: sheetRow.id,
       data: {
-        ...sheetRow, nilai: numNilai, nilai_asli: numNilai, nilai_konversi: numNilai,
-        status_ketuntasan: numNilai >= kkmPts ? 'Tuntas' : 'Belum Tuntas',
+        ...sheetRow, nilai: numNilai, nilai_asli: numNilai, nilai_konversi: nilaiKonversi,
+        nilai_konversi_desimal: hasilKonversi ? hasilKonversi.desimal : numNilai,
+        status_ketuntasan: nilaiPakai >= kkmPts ? 'Tuntas' : 'Belum Tuntas',
       }
     });
     setSheetRow(null);

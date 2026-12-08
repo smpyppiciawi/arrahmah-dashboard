@@ -92,18 +92,31 @@ export const nilaiAsliDari = (row) =>
   (typeof row?.nilai_asli === 'number' ? row.nilai_asli : row?.nilai);
 
 /**
- * Nilai yang DIPAKAI laporan (Pengelolaan Nilai Akhir, Rapor Cetak, Buku Induk, PTS):
- * - record yang dikonversi  -> nilai konversi (hasil pembulatan)
- * - record tanpa konversi   -> nilai asli yang diketik guru
- * Nilai asli tetap tersimpan di nilai_asli untuk riwayat input guru.
+ * Status konversi pada sebuah record Nilai (mengikuti tombol Konversi saat nilai disimpan).
+ * Record lama sebelum ada penanda: konversi dianggap aktif bila pernah dikonversi,
+ * supaya laporan lama tidak berubah diam-diam.
+ */
+export function konversiAktifRecord(row) {
+  if (!row) return false;
+  if (row.konversi_aktif === true || row.konversi_aktif === false) return row.konversi_aktif;
+  const konv = typeof row.nilai_konversi === 'number' ? row.nilai_konversi : null;
+  const asli = typeof row.nilai_asli === 'number' ? row.nilai_asli : null;
+  return !!row.konversi || (konv !== null && asli !== null && konv !== asli);
+}
+
+/**
+ * Nilai yang DIPAKAI laporan (Pengelolaan Nilai Akhir, Rapor Cetak, Buku Induk, PTS,
+ * Mode Lihat Nilai):
+ * - konversi AKTIF  -> nilai konversi (hasil pembulatan)
+ * - konversi NONAKTIF -> nilai asli yang diketik guru
+ * Nilai asli selalu tersimpan di nilai_asli (dan field nilai) untuk riwayat input guru.
  * Mengembalikan null bila record belum punya nilai sama sekali.
  */
 export function nilaiEfektifRecord(row) {
   if (!row) return null;
   const konv = typeof row.nilai_konversi === 'number' ? row.nilai_konversi : null;
-  const asli = typeof row.nilai_asli === 'number' ? row.nilai_asli : null;
-  const dikonversi = !!row.konversi || (konv !== null && asli !== null && konv !== asli);
-  if (dikonversi && konv !== null) return konv;
-  if (asli !== null) return asli;
+  const asli = nilaiAsliDari(row);
+  if (konversiAktifRecord(row) && konv !== null) return konv;
+  if (typeof asli === 'number') return asli;
   return typeof row.nilai === 'number' ? row.nilai : null;
 }
