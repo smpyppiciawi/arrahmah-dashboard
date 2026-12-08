@@ -52,6 +52,41 @@ export function konversiNilai(nilai, k) {
   };
 }
 
+// Pengaturan konversi yang tersimpan (entitas KonversiNilai) -> bentuk state KonversiRentangBar.
+export function konversiDariRecord(rec) {
+  if (!rec) return { ...KONVERSI_KOSONG };
+  const tulis = (v) => (typeof v === 'number' ? String(v) : '');
+  return {
+    aktif: !!rec.aktif,
+    asliMin: tulis(rec.asli_min),
+    asliMax: tulis(rec.asli_max),
+    targetMin: tulis(rec.target_min),
+    targetMax: tulis(rec.target_max),
+  };
+}
+
+// Bandingkan dua pengaturan konversi (abaikan beda format angka).
+export function samaKonversi(a, b) {
+  const bulat = (v) => {
+    const n = angka(v);
+    return isNaN(n) ? '' : n;
+  };
+  return (
+    !!a?.aktif === !!b?.aktif &&
+    bulat(a?.asliMin) === bulat(b?.asliMin) &&
+    bulat(a?.asliMax) === bulat(b?.asliMax) &&
+    bulat(a?.targetMin) === bulat(b?.targetMin) &&
+    bulat(a?.targetMax) === bulat(b?.targetMax)
+  );
+}
+
+// Filter pengaturan konversi untuk satu kombinasi kelas + mapel + semester + TA + kategori.
+export function filterKonversiNilai({ kelas_id, mapel, semester, tahun_ajaran, kategori, jenis_penilaian }) {
+  const f = { kelas_id, mapel, semester, tahun_ajaran, kategori };
+  if (jenis_penilaian) f.jenis_penilaian = jenis_penilaian;
+  return f;
+}
+
 // Nilai real asli — record lama tanpa nilai_asli memakai field nilai.
 export const nilaiAsliDari = (row) =>
   (typeof row?.nilai_asli === 'number' ? row.nilai_asli : row?.nilai);

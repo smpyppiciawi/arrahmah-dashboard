@@ -15,7 +15,7 @@ import ModeLihatNilaiKelas from "@/components/nilai/ModeLihatNilaiKelas";
 import RerataLihatNilai from "@/components/nilai/RerataLihatNilai";
 import { susunLihatNilai } from '@/lib/lihatNilaiKelas';
 import { cetakLeggerNilai } from '@/lib/leggerNilaiCetak';
-import { KONVERSI_KOSONG, validasiKonversi, konversiNilai, hitungPQ } from '@/lib/nilaiKonversi';
+import { KONVERSI_KOSONG, validasiKonversi, konversiNilai, hitungPQ, konversiDariRecord, samaKonversi, filterKonversiNilai } from '@/lib/nilaiKonversi';
 import { semesterAktifSekarang, semesterTerkunci as hitungSemesterTerkunci } from '@/lib/semesterAktif';
 import { tingkatDariNamaKelas } from '@/lib/labelHarian';
 import { useLabelHarian } from '@/hooks/useLabelHarian';
@@ -130,6 +130,51 @@ export default function InputNilaiKelas() {
     enabled: comboReady && !modeLihat,
     staleTime: 30000,
   });
+
+  // ===== Pengaturan konversi rentang: disimpan per kombinasi, bukan hanya saat mengisi nilai =====
+  const konversiKey = [
+    kelasFormData.kelas_id, kelasFormData.mapel, kelasFormData.semester,
+    tahunTerpilih, kelasFormData.kategori,
+    isHarianKategori ? '' : kelasFormData.jenis_penilaian,
+  ].join('|');
+
+  const { data: konversiTersimpan = null, isFetching: memuatKonversi } = useQuery({
+    queryKey: ['konversi-nilai', konversiKey],
+    queryFn: async () => {
+      const rows = await base44.entities.KonversiNilai.filter(filterKonversiNilai({
+        kelas_id: kelasFormData.kelas_id, mapel: kelasFormData.mapel,
+        semester: kelasFormData.semester, tahun_ajaran: tahunTerpilih,
+        kategori: kelasFormData.kategori,
+        jenis_penilaian: isHarianKategori ? '' : kelasFormData.jenis_penilaian,
+      }));
+      return rows[0] || null;
+    },
+    enabled: comboReady && !modeLihat,
+    staleTime: 30000,
+  });
+
+  // Tampilkan kembali rentang konversi yang sudah tersimpan saat kombinasi dibuka
+  const konversiTermuatRef = useRef('');
+  const konversiDisentuhRef = useRef('');
+  useEffect(() => {
+    if (!comboReady || modeLihat || memuatKonversi) return;
+    if (konversiTermuatRef.current === konversiKey) return;
+    if (konversiDisentuhRef.current === konversiKey) return;
+    konversiTermuatRef.current = konversiKey;
+    setKonversi(konversiDariRecord(konversiTersimpan));
+  }, [comboReady, modeLihat, memuatKonversi, konversiKey, konversiTersimpan]);
+  const ubahKonversi = (v) => {
+    konversiDisentuhRef.current = konversiKey;
+    setKonversi(v);
+  };
+
+  const pesanKonversiAktif = validasiKonversi(konversi);
+  // Perlu disimpan bila keaktifan/rentang berubah, atau nilai tersimpan belum memakai rentang ini.
+  const perluSimpanKonversi = useMemo(() => {
+    const berubah = !samaKonversi(konversi, konversiDariRecord(konversiTersimpan));
+    if (berubah) return konversi.aktif ? !pesanKonversiAktif : true;
+    return !!konversi.aktif && !pesanKonversiAktif && existingForCombo.some(r => !r.konversi);
+  }, [konversi, konversiTersimpan, pesanKonversiAktif, existingForCombo]);
 
   // ===== Mode Lihat Nilai: seluruh nilai (Harian & Ujian) untuk kelas + mapel =====
   const lihatKey = [kelasFormData.kelas_id, kelasFormData.mapel, kelasFormData.semester, tahunTerpilih].join('|');
@@ -290,7 +335,7 @@ export default function InputNilaiKelas() {
         cells.push({ row, k, nilai: Number(v) });
       }
     }
-    if (!cells.length) {
+    if (!cells.length && !perluSimpanKonversi) {
       toast({ title: 'Tidak ada nilai terisi', description: 'Isi nilai siswa yang ingin disimpan — sel kosong dilewati.', variant: 'destructive' });
       return;
     }
@@ -301,7 +346,7 @@ export default function InputNilaiKelas() {
       try {
         existingServer = await base44.entities.Nilai.filter({
           kelas_id: kelasFormData.kelas_id, mapel: kelasFormData.mapel,
-          jenis_penilaian: isHarianKategori ? 'Harian' : kelasFormData.jenis_penilaian,
+          jenis_penilaian: isHarianKategori ? { $in: JENIS_HARIAN } : kelasFormData.jenis_penilaian,
           semester: kelasFormData.semester, tahun_ajaran: finalTahunAjaran,
         });
       } catch (guardErr) {
@@ -342,12 +387,83 @@ export default function InputNilaiKelas() {
         if (targetId) toUpdate.push({ id: targetId, ...payload });
         else toCreate.push({ ...payload, siswa_id: c.row.siswa_id, nis: c.row.nis, nama_siswa: c.row.nama_siswa });
       }
+      // Perubahan keaktifan/rentang konversi diterapkan ke SELURUH nilai tersimpan
+      // pada kombinasi ini agar Nilai Akhir di Pengelolaan memakai hasil konversi terbaru.
+      if (perluSimpanKonversi) {
+        const idTersentuh = new Set(toUpdate.map(u => u.id));
+        for (const rec of existingServer) {
+          if (idTersentuh.has(rec.id)) continue;
+          const asli = typeof rec.nilai_asli === 'number' ? rec.nilai_asli : rec.nilai;
+          if (typeof asli !== 'number') continue;
+          const hasil = konversi.aktif ? konversiNilai(asli, konversi) : null;
+          const efektif = hasil ? hasil.bulat : asli;
+          toUpdate.push({
+            id: rec.id,
+            nilai: efektif,
+            nilai_konversi: efektif,
+            nilai_konversi_desimal: hasil ? hasil.desimal : asli,
+            konversi: hasil && pqKonversi ? {
+              asli_min: Number(konversi.asliMin), asli_max: Number(konversi.asliMax),
+              target_min: Number(konversi.targetMin), target_max: Number(konversi.targetMax),
+              p: Number(pqKonversi.p.toFixed(6)), q: Number(pqKonversi.q.toFixed(6)),
+            } : null,
+            status_ketuntasan: efektif >= kkmPts ? 'Tuntas' : 'Belum Tuntas',
+          });
+        }
+      }
+
       if (toCreate.length) await base44.entities.Nilai.bulkCreate(toCreate);
-      if (toUpdate.length) await base44.entities.Nilai.bulkUpdate(toUpdate);
+      for (let i = 0; i < toUpdate.length; i += 400) {
+        await base44.entities.Nilai.bulkUpdate(toUpdate.slice(i, i + 400));
+      }
+
+      // Simpan pengaturan konversi kombinasi ini (keaktifan + rentang)
+      if (perluSimpanKonversi) {
+        const setelan = {
+          kelas_id: kelasFormData.kelas_id,
+          nama_kelas: kelasTerpilih?.nama_kelas || '',
+          mapel: kelasFormData.mapel,
+          kategori: kelasFormData.kategori,
+          jenis_penilaian: isHarianKategori ? '' : kelasFormData.jenis_penilaian,
+          semester: kelasFormData.semester,
+          tahun_ajaran: finalTahunAjaran,
+          aktif: !!konversi.aktif,
+          diperbarui_oleh: user?.full_name || '',
+        };
+        if (konversi.aktif && pqKonversi) {
+          setelan.asli_min = Number(konversi.asliMin);
+          setelan.asli_max = Number(konversi.asliMax);
+          setelan.target_min = Number(konversi.targetMin);
+          setelan.target_max = Number(konversi.targetMax);
+          setelan.p = Number(pqKonversi.p.toFixed(6));
+          setelan.q = Number(pqKonversi.q.toFixed(6));
+        }
+        const setelanAda = await base44.entities.KonversiNilai.filter(filterKonversiNilai({
+          kelas_id: setelan.kelas_id, mapel: setelan.mapel, semester: setelan.semester,
+          tahun_ajaran: setelan.tahun_ajaran, kategori: setelan.kategori,
+          jenis_penilaian: setelan.jenis_penilaian,
+        }));
+        if (setelanAda[0]?.id) await base44.entities.KonversiNilai.update(setelanAda[0].id, setelan);
+        else await base44.entities.KonversiNilai.create(setelan);
+        konversiTermuatRef.current = konversiKey;
+        queryClient.invalidateQueries({ queryKey: ['konversi-nilai'] });
+      }
+
       queryClient.invalidateQueries({ queryKey: ['nilai'] });
       queryClient.invalidateQueries({ queryKey: ['nilai-kelas-input'] });
-      toast({ title: 'Nilai tersimpan', description: `${toCreate.length} nilai baru, ${toUpdate.length} nilai diperbarui.` });
-      navigate('/Nilai');
+      const bagian = [];
+      if (toCreate.length) bagian.push(`${toCreate.length} nilai baru`);
+      if (toUpdate.length) bagian.push(`${toUpdate.length} nilai diperbarui`);
+      if (!bagian.length) bagian.push('Pengaturan konversi tersimpan');
+      const catatanKonversi = perluSimpanKonversi
+        ? (konversi.aktif ? ' — Nilai Akhir di Pengelolaan memakai hasil konversi ini.' : ' — nilai kembali memakai nilai asli guru.')
+        : '';
+      const judul = perluSimpanKonversi
+        ? (totalTerisi > 0 ? 'Nilai & konversi tersimpan' : 'Konversi tersimpan')
+        : 'Nilai tersimpan';
+      toast({ title: judul, description: `${bagian.join(', ')}${catatanKonversi}` });
+      // Simpan konversi saja tidak memindahkan halaman — guru bisa lanjut mengisi nilai
+      if (toCreate.length || toUpdate.length) navigate('/Nilai');
     } catch (err) {
       console.error('Simpan nilai per kelas gagal:', err);
       toast({ title: 'Gagal menyimpan nilai', description: `${pesanError(err)} — isian Anda tetap utuh, silakan klik Simpan lagi.`, variant: 'destructive' });
@@ -482,7 +598,7 @@ export default function InputNilaiKelas() {
             setActiveLabelId={setActiveLabelId}
             totalTerisi={totalTerisi}
             konversi={konversi}
-            setKonversi={setKonversi}
+            setKonversi={ubahKonversi}
           />
         )}
 
@@ -507,13 +623,15 @@ export default function InputNilaiKelas() {
             <Button
               type="submit"
               className="h-10 w-full bg-blue-600 text-white shadow-[0_3px_8px_rgba(37,99,235,0.18)] transition-all hover:bg-blue-700 active:translate-y-px sm:w-auto sm:px-6"
-              disabled={!canEdit || totalTerisi === 0 || menyimpan}
+              disabled={!canEdit || menyimpan || (totalTerisi === 0 && !perluSimpanKonversi)}
             >
               {menyimpan ? (
                 <>
                   <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Menyimpan…
                 </>
-              ) : `Simpan Nilai${totalTerisi > 0 ? ` (${totalTerisi})` : ''}`}
+              ) : totalTerisi > 0
+                ? `Simpan Nilai (${totalTerisi})`
+                : (perluSimpanKonversi ? 'Simpan Konversi' : 'Simpan Nilai')}
             </Button>
             )}
           </div>

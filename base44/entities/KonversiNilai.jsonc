@@ -1,0 +1,198 @@
+{
+  "name": "KonversiNilai",
+  "type": "object",
+  "properties": {
+    "kelas_id": {
+      "type": "string",
+      "description": "ID kelas pemilik pengaturan konversi"
+    },
+    "nama_kelas": {
+      "type": "string",
+      "description": "Nama kelas (tampilan)"
+    },
+    "mapel": {
+      "type": "string",
+      "description": "Mata pelajaran"
+    },
+    "kategori": {
+      "type": "string",
+      "enum": [
+        "Nilai Harian",
+        "Nilai Ujian"
+      ],
+      "description": "Kategori nilai yang dikonversi"
+    },
+    "jenis_penilaian": {
+      "type": "string",
+      "description": "Jenis Nilai Ujian (PTS/PAS/US/UP); kosong untuk Nilai Harian"
+    },
+    "semester": {
+      "type": "string",
+      "enum": [
+        "Ganjil",
+        "Genap"
+      ]
+    },
+    "tahun_ajaran": {
+      "type": "string"
+    },
+    "aktif": {
+      "type": "boolean",
+      "default": false,
+      "description": "ON = nilai pada kombinasi ini dikonversi memakai rentang di bawah; OFF = nilai asli guru dipakai apa adanya"
+    },
+    "asli_min": {
+      "type": "number",
+      "description": "Nilai asli terendah"
+    },
+    "asli_max": {
+      "type": "number",
+      "description": "Nilai asli tertinggi"
+    },
+    "target_min": {
+      "type": "number",
+      "description": "Nilai tujuan terendah"
+    },
+    "target_max": {
+      "type": "number",
+      "description": "Nilai tujuan tertinggi"
+    },
+    "p": {
+      "type": "number",
+      "description": "Koefisien kemiringan (P) hasil perhitungan rentang"
+    },
+    "q": {
+      "type": "number",
+      "description": "Konstanta (Q) hasil perhitungan rentang"
+    },
+    "diperbarui_oleh": {
+      "type": "string",
+      "description": "Nama pengguna yang terakhir mengubah pengaturan"
+    }
+  },
+  "required": [
+    "kelas_id",
+    "mapel",
+    "kategori",
+    "semester",
+    "tahun_ajaran"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    }
+  }
+}
