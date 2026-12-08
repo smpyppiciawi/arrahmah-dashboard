@@ -2,13 +2,17 @@
   "name": "KonversiNilai",
   "type": "object",
   "properties": {
+    "tingkat": {
+      "type": "string",
+      "description": "Tingkat kelas (7/8/9) \u2014 kunci utama setelan: satu setelan dipakai SELURUH rombel pada tingkat, mapel, kategori, jenis ujian, semester, dan tahun ajaran yang sama"
+    },
     "kelas_id": {
       "type": "string",
-      "description": "ID kelas pemilik pengaturan konversi"
+      "description": "ID kelas yang pertama mengaktifkan konversi (jejak asal setelan, bukan pembatas)"
     },
     "nama_kelas": {
       "type": "string",
-      "description": "Nama kelas (tampilan)"
+      "description": "Nama kelas yang pertama mengaktifkan konversi (tampilan)"
     },
     "mapel": {
       "type": "string",
@@ -43,19 +47,19 @@
     },
     "asli_min": {
       "type": "number",
-      "description": "Nilai asli terendah"
+      "description": "Nilai asli terendah \u2014 dihitung otomatis dari seluruh nilai asli terisi pada tingkat yang sama, tersimpan sebagai jejak"
     },
     "asli_max": {
       "type": "number",
-      "description": "Nilai asli tertinggi"
+      "description": "Nilai asli tertinggi \u2014 dihitung otomatis dari seluruh nilai asli terisi pada tingkat yang sama, tersimpan sebagai jejak"
     },
     "target_min": {
       "type": "number",
-      "description": "Nilai tujuan terendah"
+      "description": "Nilai tujuan terendah (diisi guru)"
     },
     "target_max": {
       "type": "number",
-      "description": "Nilai tujuan tertinggi"
+      "description": "Nilai tujuan tertinggi (diisi guru)"
     },
     "p": {
       "type": "number",
@@ -65,13 +69,17 @@
       "type": "number",
       "description": "Konstanta (Q) hasil perhitungan rentang"
     },
+    "jumlah_nilai": {
+      "type": "number",
+      "description": "Jumlah nilai asli terisi pada tingkat saat setelan disimpan (jejak audit)"
+    },
     "diperbarui_oleh": {
       "type": "string",
       "description": "Nama pengguna yang terakhir mengubah pengaturan"
     }
   },
   "required": [
-    "kelas_id",
+    "tingkat",
     "mapel",
     "kategori",
     "semester",
