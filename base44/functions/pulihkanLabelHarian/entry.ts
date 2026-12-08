@@ -1,4 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
+import { JENIS_HARIAN, teks, nilaiDari, norm, ambilSemua } from "../../shared/nilaiHarian.ts";
 
 // Pemulihan Label Nilai Harian per rombel.
 // Sumber kebenaran = record Nilai Harian yang SUDAH BERISI ANGKA pada tiap rombel.
@@ -6,27 +7,6 @@ import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
 // - Tidak menggabungkan label berbeda ejaan antar rombel: ejaan tiap rombel dipertahankan apa adanya.
 // - Hanya membuat record LabelNilaiHarian ber-kelas_id untuk label yang benar-benar punya nilai di rombel itu.
 // terapkan=false (default) = hanya audit & pratinjau; terapkan=true = eksekusi (idempoten).
-
-const JENIS_HARIAN = ["Harian", "Ulangan Harian", "Tugas", "Praktik"];
-const HALAMAN = 1000;
-
-async function ambilSemua(svc: any): Promise<any[]> {
-  const hasil: any[] = [];
-  let skip = 0;
-  for (let i = 0; i < 200; i += 1) {
-    const batch = await svc.list("id", HALAMAN, skip);
-    if (!batch || batch.length === 0) break;
-    hasil.push(...batch);
-    if (batch.length < HALAMAN) break;
-    skip += HALAMAN;
-  }
-  return hasil;
-}
-
-const teks = (v: any) => String(v ?? "").trim();
-const angka = (v: any) => (typeof v === "number" && !Number.isNaN(v) ? v : null);
-const nilaiDari = (r: any) => angka(r.nilai_asli) ?? angka(r.nilai);
-const normalLabel = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 export default async function (req: Request): Promise<Response> {
   try {
@@ -116,7 +96,7 @@ export default async function (req: Request): Promise<Response> {
     grup.forEach((g) => {
       const kunciGrup = [g.kelas_id, g.mapel, g.semester, g.tahun_ajaran].join("|");
       g.label.forEach((_w, teksLabel) => {
-        const k = `${kunciGrup}|${normalLabel(teksLabel)}`;
+        const k = `${kunciGrup}|${norm(teksLabel)}`;
         const set = serupa.get(k) || new Set<string>();
         set.add(teksLabel);
         serupa.set(k, set);
