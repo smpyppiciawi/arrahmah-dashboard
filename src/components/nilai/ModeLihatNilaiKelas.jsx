@@ -3,6 +3,11 @@ import { Loader2, TableProperties } from 'lucide-react';
 
 const fmt = (v) => (typeof v === 'number' && !Number.isNaN(v) ? String(Math.round(v * 100) / 100) : '–');
 
+// Penanda kolom yang nilainya memakai hasil konversi (hanya kategori & jenis yang diaktifkan)
+const TandaKonversi = () => (
+  <span className="ml-1 rounded bg-blue-100 px-1 text-[9px] font-bold text-blue-700" title="Kolom ini memakai nilai konversi">K</span>
+);
+
 /**
  * Tabel Mode Lihat Nilai (hanya baca): seluruh Nilai Harian & Nilai Ujian yang sudah
  * diinput untuk kelas + mapel terpilih, ditutup kolom Nilai Akhir Rapor.
@@ -10,6 +15,8 @@ const fmt = (v) => (typeof v === 'number' && !Number.isNaN(v) ? String(Math.roun
 export default function ModeLihatNilaiKelas({ hasil, memuat, kkm = 75 }) {
   const kolomHarian = hasil?.kolomHarian || [];
   const kolomUjian = hasil?.kolomUjian || [];
+  const konversiHarian = hasil?.kolomHarianKonversi || [];
+  const konversiUjian = hasil?.kolomUjianKonversi || [];
   const rows = hasil?.rows || [];
 
   if (memuat) {
@@ -37,7 +44,7 @@ export default function ModeLihatNilaiKelas({ hasil, memuat, kkm = 75 }) {
           <TableProperties className="h-3.5 w-3.5 text-blue-500" /> Seluruh nilai yang sudah diinput
         </span>
         <span className={`rounded-full px-2 py-0.5 font-semibold ${hasil?.konversiAktif ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>
-          {hasil?.konversiAktif ? 'Nilai Konversi' : 'Nilai Asli'}
+          {hasil?.konversiAktif ? 'K = kolom memakai nilai konversi' : 'Nilai Asli'}
         </span>
       </div>
 
@@ -63,10 +70,14 @@ export default function ModeLihatNilaiKelas({ hasil, memuat, kkm = 75 }) {
               </tr>
               <tr>
                 {kolomHarian.map(k => (
-                  <th key={`h-${k}`} className="border border-slate-200 px-2 py-1.5 text-center font-medium normal-case">{k}</th>
+                  <th key={`h-${k}`} className="border border-slate-200 px-2 py-1.5 text-center font-medium normal-case">
+                    {k}{konversiHarian.includes(k) && <TandaKonversi />}
+                  </th>
                 ))}
                 {kolomUjian.map(j => (
-                  <th key={`u-${j}`} className="border border-slate-200 px-2 py-1.5 text-center font-medium">{j}</th>
+                  <th key={`u-${j}`} className="border border-slate-200 px-2 py-1.5 text-center font-medium">
+                    {j}{konversiUjian.includes(j) && <TandaKonversi />}
+                  </th>
                 ))}
               </tr>
             </thead>

@@ -62,12 +62,25 @@ export function susunLihatNilai({ nilaiRows = [], siswaList = [], kelasId, semes
     kolomUjian.forEach(j => { if (angka(r.ujian[j])) semuaUjian.push(r.ujian[j]); });
   });
 
+  // Penanda konversi per kategori & jenis ujian — PTS yang dikonversi tidak menandai PAS/US/UP.
+  const harianKonversi = new Set();
+  const ujianKonversi = new Set();
+  nilaiRows.forEach(n => {
+    if (!konversiAktifRecord(n)) return;
+    if (isJenisHarian(n.jenis_penilaian)) harianKonversi.add(labelHarianRecord(n));
+    else if (isJenisUjian(n.jenis_penilaian)) ujianKonversi.add(n.jenis_penilaian);
+  });
+
   return {
     kolomHarian,
     kolomUjian,
     rows,
     rerataHarian: rata(semuaHarian),
     rerataUjian: rata(semuaUjian),
-    konversiAktif: nilaiRows.some(n => konversiAktifRecord(n)),
+    kolomHarianKonversi: [...harianKonversi],
+    kolomUjianKonversi: [...ujianKonversi],
+    konversiHarian: harianKonversi.size > 0,
+    konversiUjian: ujianKonversi.size > 0,
+    konversiAktif: harianKonversi.size > 0 || ujianKonversi.size > 0,
   };
 }

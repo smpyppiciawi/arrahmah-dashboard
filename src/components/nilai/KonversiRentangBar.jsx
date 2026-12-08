@@ -17,7 +17,7 @@ const FIELD = [
  * Hanya batas rentang & sakelar aktif; pratinjau ada di kolom tabel dan rerata di bawah daftar.
  * Menyalakan/mematikan konversi selalu lewat konfirmasi karena menentukan sumber nilai akhir.
  */
-export default function KonversiRentangBar({ konversi, onChange }) {
+export default function KonversiRentangBar({ konversi, onChange, labelKombinasi = 'kategori nilai ini' }) {
   const [konfirmasi, setKonfirmasi] = useState(false);
   const set = (patch) => onChange({ ...konversi, ...patch });
   const pesan = validasiKonversi(konversi);
@@ -61,19 +61,20 @@ export default function KonversiRentangBar({ konversi, onChange }) {
               <div className="space-y-2 text-sm text-slate-600">
                 {konversi.aktif ? (
                   <p>
-                    Rerata Nilai Harian &amp; Rerata Nilai Ujian kembali memakai <strong>nilai asli</strong> guru.
+                    Rerata pada <strong>{labelKombinasi}</strong> kembali memakai <strong>nilai asli</strong> guru.
                     Nilai Akhir di Pengelolaan dan Buku Induk ikut memakai nilai asli tersebut.
                   </p>
                 ) : (
                   <p>
-                    Rerata Nilai Harian &amp; Rerata Nilai Ujian memakai <strong>hasil konversi</strong>.
+                    Rerata pada <strong>{labelKombinasi}</strong> memakai <strong>hasil konversi</strong>.
                     Rerata konversi itulah yang menjadi hitungan Nilai Akhir di Pengelolaan dan bermuara
                     pada nilai di Buku Induk.
                   </p>
                 )}
                 <p>
-                  Nilai asli pada kolom Nilai tidak berubah. Klik <strong>Simpan</strong> setelah ini agar
-                  berlaku untuk seluruh nilai kelas &amp; mata pelajaran ini.
+                  Konversi berlaku <strong>hanya untuk {labelKombinasi}</strong> — kategori nilai dan jenis
+                  ujian lain tetap memakai nilai asli sampai diaktifkan sendiri. Nilai asli pada kolom Nilai
+                  tidak berubah. Klik <strong>Simpan</strong> setelah ini.
                 </p>
               </div>
             </AlertDialogDescription>

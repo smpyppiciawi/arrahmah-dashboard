@@ -153,9 +153,17 @@ export default function InputNilaiKelas() {
     staleTime: 30000,
   });
 
-  // Tampilkan kembali rentang konversi yang sudah tersimpan saat kombinasi dibuka
+  // Setelan konversi terpisah per kombinasi (Kategori + Jenis Ujian). Saat kombinasi
+  // berganti, kontrol konversi dikosongkan lebih dulu agar setelan PTS tidak terbawa
+  // ke PAS/US/UP maupun ke Nilai Harian.
   const konversiTermuatRef = useRef('');
   const konversiDisentuhRef = useRef('');
+  useEffect(() => {
+    setKonversi(KONVERSI_KOSONG);
+    konversiTermuatRef.current = '';
+  }, [konversiKey]);
+
+  // Tampilkan kembali rentang konversi yang sudah tersimpan saat kombinasi dibuka
   useEffect(() => {
     if (!comboReady || modeLihat || memuatKonversi) return;
     if (konversiTermuatRef.current === konversiKey) return;
@@ -610,6 +618,7 @@ export default function InputNilaiKelas() {
             totalTerisi={totalTerisi}
             konversi={konversi}
             setKonversi={ubahKonversi}
+            labelKombinasi={isHarianKategori ? 'Nilai Harian' : `Nilai Ujian ${kelasFormData.jenis_penilaian || ''}`.trim()}
           />
         )}
 
@@ -620,7 +629,8 @@ export default function InputNilaiKelas() {
               <RerataLihatNilai
                 rerataHarian={hasilLihat.rerataHarian}
                 rerataUjian={hasilLihat.rerataUjian}
-                konversiAktif={hasilLihat.konversiAktif}
+                konversiHarian={hasilLihat.konversiHarian}
+                konversiUjian={hasilLihat.konversiUjian}
               />
             ) : (
               <RerataNilaiBar
