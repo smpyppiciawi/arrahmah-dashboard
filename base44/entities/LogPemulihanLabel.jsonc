@@ -1,0 +1,103 @@
+{
+  "name": "LogPemulihanLabel",
+  "type": "object",
+  "properties": {
+    "dijalankan_at": {
+      "type": "string",
+      "description": "Timestamp ISO saat pemulihan label dijalankan"
+    },
+    "dijalankan_oleh": {
+      "type": "string",
+      "description": "Nama admin yang menjalankan pemulihan"
+    },
+    "total_nilai": {
+      "type": "number",
+      "description": "Jumlah record Nilai Harian berangka yang dipertahankan"
+    },
+    "label_dibuat": {
+      "type": "number",
+      "description": "Jumlah label per rombel yang dibuat pada pemulihan ini"
+    },
+    "rombel_terdampak": {
+      "type": "number",
+      "description": "Jumlah rombel yang memiliki nilai harian"
+    },
+    "kombinasi": {
+      "type": "number",
+      "description": "Jumlah kombinasi rombel + mapel + semester + tahun ajaran"
+    },
+    "ringkasan": {
+      "type": "array",
+      "description": "Ringkasan per kombinasi: label yang dipertahankan dan jumlah nilai",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kelas": {
+            "type": "string"
+          },
+          "mapel": {
+            "type": "string"
+          },
+          "semester": {
+            "type": "string"
+          },
+          "tahun_ajaran": {
+            "type": "string"
+          },
+          "jumlah_nilai": {
+            "type": "number"
+          },
+          "label": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "konflik": {
+      "type": "array",
+      "description": "Temuan yang tidak dipulihkan otomatis dan perlu diperiksa manual",
+      "items": {
+        "type": "object",
+        "properties": {
+          "jenis": {
+            "type": "string"
+          },
+          "jumlah": {
+            "type": "number"
+          },
+          "contoh": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "dijalankan_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

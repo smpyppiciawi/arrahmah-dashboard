@@ -2,9 +2,17 @@
   "name": "LabelNilaiHarian",
   "type": "object",
   "properties": {
+    "kelas_id": {
+      "type": "string",
+      "description": "ID rombel pemilik label. Label hanya tampil pada rombel ini; nilai rombel lain tidak terpengaruh. Kosong = label lama sebelum pemisahan per rombel (tidak lagi ditampilkan)."
+    },
+    "nama_kelas": {
+      "type": "string",
+      "description": "Nama rombel pemilik label (tampilan)"
+    },
     "tingkat": {
       "type": "string",
-      "description": "Tingkat kelas (7/8/9) \u2014 kunci utama agar satu label dipakai semua rombel pada tingkat yang sama"
+      "description": "Tingkat kelas (7/8/9) \u2014 dipakai untuk pengelompokan dan jejak asal label"
     },
     "mapel": {
       "type": "string",
@@ -24,12 +32,12 @@
     },
     "label": {
       "type": "string",
-      "description": "Nama kolom/label Nilai Harian (BAB/materi). Mengganti nama di sini berlaku untuk seluruh rombel pada tingkat tersebut; nilai siswa tidak berubah."
+      "description": "Nama kolom/label Nilai Harian (BAB/materi). Ejaan dipertahankan apa adanya per rombel; mengganti nama hanya berlaku pada rombel ini dan tidak mengubah angka nilai."
     },
     "urutan": {
       "type": "number",
       "default": 1,
-      "description": "Urutan kolom Nilai Harian pada semua rombel tingkat tersebut"
+      "description": "Urutan kolom Nilai Harian pada rombel tersebut"
     },
     "dibuat_oleh": {
       "type": "string",
@@ -37,7 +45,7 @@
     }
   },
   "required": [
-    "tingkat",
+    "kelas_id",
     "mapel",
     "semester",
     "tahun_ajaran",

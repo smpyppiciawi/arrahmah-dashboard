@@ -221,13 +221,14 @@ export default function InputNilaiKelas() {
     staleTime: 300000,
   });
 
-  // Label Nilai Harian dipakai bersama seluruh rombel pada tingkat yang sama
+  // Label Nilai Harian milik rombel ini saja — nilai & ejaan rombel lain tidak tersentuh
   const {
     kelasLabels, menyimpanLabel, deskripsiHapus,
     tambahLabel, ubahLabel, simpanLabel, mintaHapus, hapusLabel,
   } = useLabelHarian({
     enabled: comboReady && !modeLihat,
-    tingkatKelas, kelasSatuTingkat, mapel: kelasFormData.mapel,
+    tingkatKelas, kelasId: kelasFormData.kelas_id, namaKelas: kelasTerpilih?.nama_kelas || '',
+    mapel: kelasFormData.mapel,
     semester: kelasFormData.semester, tahun_ajaran: tahunTerpilih,
     isHarianKategori, existingForCombo, setKelasNilaiData, setActiveLabelId, user,
   });
@@ -792,8 +793,8 @@ export default function InputNilaiKelas() {
             mintaHapus={mintaHapus}
             deskripsiHapus={deskripsiHapus}
             menyimpanLabel={menyimpanLabel}
-            catatanLabel={isHarianKategori && tingkatKelas
-              ? `Label kolom dipakai bersama semua kelas tingkat ${tingkatKelas}; nilai tiap kelas tetap terpisah.`
+            catatanLabel={isHarianKategori && kelasTerpilih
+              ? `Label kolom khusus kelas ${kelasTerpilih.nama_kelas}; nilai kelas lain tidak terpengaruh.`
               : ''}
             activeLabelId={activeLabelId}
             setActiveLabelId={setActiveLabelId}

@@ -31,14 +31,27 @@ export default function KonversiTingkatDialog({
     setRombelId(kelasIdAktif || kelasSatuTingkat[0]?.id || '');
   }, [open, konversi?.targetMin, konversi?.targetMax, kelasIdAktif, kelasSatuTingkat]);
 
-  const kolom = useMemo(() => (isHarianKategori
-    ? kelasLabels.map((k, i) => ({
+  // Kolom = label rombel ini + label yang hanya dimiliki rombel lain setingkat,
+  // agar rentang nilai asli satu tingkat tetap terbaca utuh.
+  const kolom = useMemo(() => {
+    if (!isHarianKategori) return [{ id: 'ujian', kunci: '', label: `Nilai ${jenisPenilaian || 'Ujian'}` }];
+    const dasar = kelasLabels.map((k, i) => ({
       id: k.id,
       kunci: String(k.text || '').trim(),
       label: String(k.text || '').trim() || `Nilai ${i + 1}`,
-    }))
-    : [{ id: 'ujian', kunci: '', label: `Nilai ${jenisPenilaian || 'Ujian'}` }]),
-  [isHarianKategori, kelasLabels, jenisPenilaian]);
+    }));
+    const ada = new Set(dasar.map((k) => k.kunci));
+    const tambahan = [];
+    [...nilaiTingkat]
+      .sort((a, b) => new Date(a.created_date || 0).getTime() - new Date(b.created_date || 0).getTime())
+      .forEach((rec) => {
+        const teks = String(rec.kompetensi_bab || rec.label || '').trim();
+        if (!teks || ada.has(teks)) return;
+        ada.add(teks);
+        tambahan.push({ id: `x:${teks}`, kunci: teks, label: teks });
+      });
+    return [...dasar, ...tambahan];
+  }, [isHarianKategori, kelasLabels, jenisPenilaian, nilaiTingkat]);
 
   // Gabungan nilai tersimpan satu tingkat + isian yang sedang diketik di kelas ini
   const peta = useMemo(() => {

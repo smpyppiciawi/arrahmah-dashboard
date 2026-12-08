@@ -28,6 +28,7 @@ import AbsensiDedupMonitorCard from '@/components/pengaturan/AbsensiDedupMonitor
 import MenuSpmbCard from '@/components/pengaturan/MenuSpmbCard';
 import RentangSemesterFields from '@/components/pengaturan/RentangSemesterFields';
 import ModeNilaiSiswaCard from '@/components/pengaturan/ModeNilaiSiswaCard';
+import PemulihanLabelCard from '@/components/pengaturan/PemulihanLabelCard';
 import PengaturanSection from '@/components/pengaturan/PengaturanSection';
 
 export default function Pengaturan() {
@@ -310,6 +311,9 @@ export default function Pengaturan() {
             accent="text-amber-500"
           >
           <BackfillAlfaCard pengaturan={pengaturan} />
+
+          {/* Pemulihan label Nilai Harian per rombel — hanya Admin */}
+          {currentUser?.role === 'admin' && <PemulihanLabelCard />}
 
           {/* Anti-Dedup Alfa & Integritas Absensi — monitor read-only, khusus Admin & Kepala Sekolah */}
           {['admin', 'kepsek'].includes(currentUser?.role) && (
