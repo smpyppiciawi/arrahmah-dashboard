@@ -29,6 +29,7 @@ import MenuSpmbCard from '@/components/pengaturan/MenuSpmbCard';
 import RentangSemesterFields from '@/components/pengaturan/RentangSemesterFields';
 import ModeNilaiSiswaCard from '@/components/pengaturan/ModeNilaiSiswaCard';
 import PemulihanLabelCard from '@/components/pengaturan/PemulihanLabelCard';
+import SinkronLabelTingkatCard from '@/components/pengaturan/SinkronLabelTingkatCard';
 import PengaturanSection from '@/components/pengaturan/PengaturanSection';
 
 export default function Pengaturan() {
@@ -314,6 +315,11 @@ export default function Pengaturan() {
 
           {/* Pemulihan label Nilai Harian per rombel — hanya Admin */}
           {currentUser?.role === 'admin' && <PemulihanLabelCard />}
+
+          {/* Sinkronisasi kolom & urutan Nilai Harian antar rombel setingkat — hanya Admin */}
+          {currentUser?.role === 'admin' && (
+            <SinkronLabelTingkatCard tahunAjaranAktif={pengaturan?.tahun_ajaran_aktif} />
+          )}
 
           {/* Anti-Dedup Alfa & Integritas Absensi — monitor read-only, khusus Admin & Kepala Sekolah */}
           {['admin', 'kepsek'].includes(currentUser?.role) && (

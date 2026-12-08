@@ -108,8 +108,10 @@ export default async function (req: Request): Promise<Response> {
         const daftar = [...g.rombel.values()].sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas));
         if (daftar.length < 2) return;
 
-        const acuan = daftar.find((r) => r.nama_kelas === `${g.tingkat}A`)
-          || [...daftar].sort((a, b) => b.labels.length - a.labels.length)[0];
+        // Acuan tetap: rombel A. Bila rombel A belum punya data mapel ini, pakai
+        // rombel paling awal (daftar sudah urut nama) — bukan yang kolomnya paling
+        // banyak, supaya acuan tidak berpindah-pindah antar proses.
+        const acuan = daftar.find((r) => r.nama_kelas === `${g.tingkat}A`) || daftar[0];
 
         // Daftar acuan: label record (urut) + label dari nilai acuan yang belum punya record
         const acuanLabels = urut(acuan.labels).map((l: any) => ({ text: teks(l.label), urutan: Number(l.urutan) || 0 }));
