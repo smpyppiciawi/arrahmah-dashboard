@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2, Users, Eye, Printer } from 'lucide-react';
+import { ArrowLeft, Loader2, Users, Eye, Printer, Pencil, Save } from 'lucide-react';
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from '@/lib/AuthContext';
 import { useActiveAcademicYear } from '@/context/ActiveAcademicYearContext';
@@ -21,6 +21,7 @@ import { filterKonversiTingkat, hitungRentangAsli } from '@/lib/konversiTingkat'
 import { semesterAktifSekarang, semesterTerkunci as hitungSemesterTerkunci } from '@/lib/semesterAktif';
 import { tingkatDariNamaKelas } from '@/lib/labelHarian';
 import { useLabelHarian } from '@/hooks/useLabelHarian';
+import { sinkronStrukturSetingkat } from '@/lib/sinkronSetingkat';
 
 // Daftar mapel lama — hanya dipakai sebagai cadangan jika data Mapel kosong
 const MAPEL_FALLBACK = [
@@ -57,11 +58,16 @@ export default function InputNilaiKelas() {
   const [modeLihat, setModeLihat] = useState(false);
   const [dialogKonversi, setDialogKonversi] = useState(false);
   const [menyimpanKonversi, setMenyimpanKonversi] = useState(false);
+  const [editLihat, setEditLihat] = useState(false);
+  const [draftLihat, setDraftLihat] = useState({});
+  const [menyimpanLihat, setMenyimpanLihat] = useState(false);
   const lastComboRef = useRef('');
 
   const userRole = user?.role || 'guru';
   const isGuruRole = userRole === 'guru';
   const canEdit = ['admin', 'guru', 'tu', 'kepsek', 'operator'].includes(userRole);
+  // Edit dari Mode Lihat: hanya admin & guru
+  const bisaEditLihat = ['admin', 'guru'].includes(userRole);
 
   const { data: siswaList = [] } = useQuery({ queryKey: ['siswa'], queryFn: () => base44.entities.Siswa.filter({ status: 'Aktif' }) });
   const { data: kelasList = [] } = useQuery({ queryKey: ['kelas'], queryFn: () => base44.entities.Kelas.list('nama_kelas') });
@@ -202,6 +208,12 @@ export default function InputNilaiKelas() {
   const lihatKey = [kelasFormData.kelas_id, kelasFormData.mapel, kelasFormData.semester, tahunTerpilih].join('|');
   const lihatReady = !!kelasFormData.kelas_id && !!kelasFormData.mapel;
 
+  // Mode edit hanya berlaku di Mode Lihat pada kelas & mapel yang sama
+  useEffect(() => {
+    setEditLihat(false);
+    setDraftLihat({});
+  }, [modeLihat, lihatKey]);
+
   const { data: nilaiLihat = [], isFetching: memuatLihat } = useQuery({
     queryKey: ['nilai-kelas-lihat', lihatKey],
     queryFn: () => fetchNilai({
@@ -223,7 +235,7 @@ export default function InputNilaiKelas() {
 
   // Label Nilai Harian milik rombel ini saja — nilai & ejaan rombel lain tidak tersentuh
   const {
-    kelasLabels, menyimpanLabel, deskripsiHapus,
+    kelasLabels, labelServer, menyimpanLabel, deskripsiHapus,
     tambahLabel, ubahLabel, simpanLabel, mintaHapus, hapusLabel,
   } = useLabelHarian({
     enabled: comboReady && !modeLihat,
@@ -232,6 +244,27 @@ export default function InputNilaiKelas() {
     semester: kelasFormData.semester, tahun_ajaran: tahunTerpilih,
     isHarianKategori, existingForCombo, setKelasNilaiData, setActiveLabelId, user,
   });
+
+  // Rombel yang belum punya kolom Nilai Harian menarik struktur kolom dari rombel lain
+  // setingkat, sehingga pengisian bisa dimulai dari rombel mana pun tanpa kolom kosong.
+  const tarikStrukturRef = useRef(new Set());
+  useEffect(() => {
+    if (!isHarianKategori || !comboReady || memuatNilai || !tingkatKelas || modeLihat) return;
+    if ((labelServer || []).length > 0) return;
+    const kunci = [kelasFormData.kelas_id, kelasFormData.mapel, kelasFormData.semester, tahunTerpilih].join('|');
+    if (tarikStrukturRef.current.has(kunci)) return;
+    tarikStrukturRef.current.add(kunci);
+    sinkronStrukturSetingkat({
+      tingkat: tingkatKelas, mapel: kelasFormData.mapel,
+      semester: kelasFormData.semester, tahun_ajaran: tahunTerpilih,
+      kelasAcuanId: kelasFormData.kelas_id,
+    })
+      .then(() => queryClient.invalidateQueries({ queryKey: ['label-harian'] }))
+      .catch((err) => console.error('Gagal menarik struktur kolom setingkat:', err));
+  }, [
+    isHarianKategori, comboReady, memuatNilai, tingkatKelas, labelServer, modeLihat,
+    kelasFormData.kelas_id, kelasFormData.mapel, kelasFormData.semester, tahunTerpilih, queryClient,
+  ]);
   // Nilai seluruh rombel setingkat — sumber batas Nilai Asli Terendah/Tertinggi otomatis
   const rentangKey = [
     tingkatKelas, kelasFormData.mapel, kelasFormData.semester,
@@ -280,6 +313,55 @@ export default function InputNilaiKelas() {
     });
     if (!dibuka) {
       toast({ title: 'Jendela cetak diblokir', description: 'Izinkan popup pada browser untuk mencetak legger.', variant: 'destructive' });
+    }
+  };
+
+  /**
+   * Simpan perubahan dari Edit Mode Lihat: hanya nilai asli (konversi tidak bisa diedit).
+   * Payload sama dengan Mode Input, sehingga Nilai Akhir & rerata ikut menyesuaikan.
+   */
+  const simpanLihat = async () => {
+    const updates = [];
+    for (const id of Object.keys(draftLihat)) {
+      const rec = nilaiLihat.find(n => n.id === id);
+      const teks = String(draftLihat[id] ?? '').trim();
+      if (!rec || teks === '') continue;
+      const nilaiAsli = Math.min(100, Math.max(0, Number(teks)));
+      if (Number.isNaN(nilaiAsli)) continue;
+      const lama = typeof rec.nilai_asli === 'number' ? rec.nilai_asli : rec.nilai;
+      if (nilaiAsli === lama) continue;
+      updates.push({
+        id,
+        nilai: nilaiAsli,
+        nilai_asli: nilaiAsli,
+        nilai_konversi: nilaiAsli,
+        nilai_konversi_desimal: nilaiAsli,
+        konversi_aktif: false,
+        status_ketuntasan: nilaiAsli >= kkmPts ? 'Tuntas' : 'Belum Tuntas',
+      });
+    }
+    if (!updates.length) {
+      setDraftLihat({});
+      setEditLihat(false);
+      return;
+    }
+    setMenyimpanLihat(true);
+    try {
+      await base44.entities.Nilai.bulkUpdate(updates);
+      setDraftLihat({});
+      setEditLihat(false);
+      queryClient.invalidateQueries({ queryKey: ['nilai-kelas-lihat'] });
+      queryClient.invalidateQueries({ queryKey: ['nilai-kelas-input'] });
+      queryClient.invalidateQueries({ queryKey: ['nilai-tingkat-konversi'] });
+      queryClient.invalidateQueries({ queryKey: ['nilai'] });
+      toast({
+        title: 'Nilai tersimpan',
+        description: `${updates.length} nilai diperbarui. Nilai Akhir dan rerata ikut dihitung ulang.`,
+      });
+    } catch (err) {
+      toast({ title: 'Gagal menyimpan nilai', description: pesanError(err), variant: 'destructive' });
+    } finally {
+      setMenyimpanLihat(false);
     }
   };
 
@@ -721,6 +803,24 @@ export default function InputNilaiKelas() {
                 <span className="hidden sm:inline">Cetak</span>
               </button>
             )}
+            {modeLihat && bisaEditLihat && (
+              <button
+                type="button"
+                onClick={() => (editLihat ? simpanLihat() : setEditLihat(true))}
+                disabled={menyimpanLihat || memuatLihat}
+                className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold shadow-sm transition-colors disabled:opacity-60 sm:text-xs ${
+                  editLihat
+                    ? 'border-amber-600 bg-amber-500 text-white hover:bg-amber-600'
+                    : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-100'
+                }`}
+                title={editLihat ? 'Simpan perubahan nilai' : 'Edit nilai asli langsung dari Mode Lihat'}
+              >
+                {menyimpanLihat
+                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  : editLihat ? <Save className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+                <span className="hidden sm:inline">{editLihat ? 'Simpan' : 'Edit'}</span>
+              </button>
+            )}
           </div>
           {((memuatNilai && comboReady) || (modeLihat && memuatLihat && lihatReady)) && (
             <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
@@ -766,7 +866,15 @@ export default function InputNilaiKelas() {
               <p className="mt-1 text-xs text-slate-500">Seluruh Nilai Harian &amp; Nilai Ujian akan tampil otomatis.</p>
             </div>
           ) : (
-            <ModeLihatNilaiKelas hasil={hasilLihat} memuat={memuatLihat} kkm={kkmPts} />
+            <ModeLihatNilaiKelas
+              hasil={hasilLihat}
+              memuat={memuatLihat}
+              kkm={kkmPts}
+              bisaEdit={bisaEditLihat}
+              modeEdit={editLihat}
+              draft={draftLihat}
+              setDraft={setDraftLihat}
+            />
           )
         ) : !comboReady ? (
           <div className="m-4 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center">

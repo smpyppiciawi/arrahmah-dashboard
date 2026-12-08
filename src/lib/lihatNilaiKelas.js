@@ -1,4 +1,4 @@
-import { nilaiEfektifRecord, konversiAktifRecord } from '@/lib/nilaiKonversi';
+import { nilaiEfektifRecord, nilaiAsliDari, konversiAktifRecord } from '@/lib/nilaiKonversi';
 import { isJenisHarian, isJenisUjian, nilaiAkhirRapor } from '@/lib/nilaiAkhir';
 
 // Urutan kolom Nilai Ujian pada Mode Lihat Nilai
@@ -32,14 +32,25 @@ export function susunLihatNilai({ nilaiRows = [], siswaList = [], kelasId, semes
     const milikSiswa = nilaiRows.filter(n => n.siswa_id === s.id);
     const harian = {};
     const ujian = {};
+    // sel = record asal tiap sel, dipakai tombol Edit Mode Lihat
+    const sel = { harian: {}, ujian: {} };
     milikSiswa.forEach(n => {
       const v = nilaiEfektifRecord(n);
       if (!angka(v)) return;
+      const info = {
+        id: n.id,
+        asli: nilaiAsliDari(n),
+        konversiAktif: konversiAktifRecord(n),
+      };
       if (isJenisHarian(n.jenis_penilaian)) {
         const k = labelHarianRecord(n);
-        if (harian[k] === undefined) harian[k] = v;
+        if (harian[k] === undefined) {
+          harian[k] = v;
+          sel.harian[k] = info;
+        }
       } else if (isJenisUjian(n.jenis_penilaian) && ujian[n.jenis_penilaian] === undefined) {
         ujian[n.jenis_penilaian] = v;
+        sel.ujian[n.jenis_penilaian] = info;
       }
     });
     return {
@@ -49,6 +60,7 @@ export function susunLihatNilai({ nilaiRows = [], siswaList = [], kelasId, semes
       nama_kelas: s.nama_kelas,
       harian,
       ujian,
+      sel,
       rerataHarian: rata(kolomHarian.map(k => harian[k]).filter(angka)),
       rerataUjian: rata(kolomUjian.map(j => ujian[j]).filter(angka)),
       nilaiAkhir: nilaiAkhirRapor(milikSiswa, { semester, tingkat, format }),

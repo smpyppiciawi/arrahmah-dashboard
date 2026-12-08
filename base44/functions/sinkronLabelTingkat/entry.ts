@@ -2,7 +2,9 @@ import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
 import { JENIS_HARIAN, teks, nilaiDari, norm, mirip, tingkatDariNama, ambilFilter, ambilSemua } from "../../shared/nilaiHarian.ts";
 
 // Sinkronisasi kolom Nilai Harian antar rombel setingkat.
-// Acuan = rombel awal (mis. 7A / 8A / 9A).
+// Acuan = rombel awal (mis. 7A / 8A / 9A). Bila body.kelas_acuan_id dikirim (sinkron
+// otomatis dari rombel tempat guru mengisi), rombel itulah acuannya, cakupan dipersempit
+// ke tingkat + mapelnya, dan mode bawaannya "lengkap".
 // Mode per tingkat:
 //   "tambah"  (kelas 7) = hanya menambah kolom yang belum ada, nama & urutan lama dibiarkan.
 //   "lengkap" (kelas 8) = menambah kolom yang belum ada, menyamakan nama & urutan dengan acuan.
@@ -20,28 +22,64 @@ export default async function (req: Request): Promise<Response> {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch((e: any) => (e?.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
-    if (user.role !== "admin") return Response.json({ error: "Forbidden" }, { status: 403 });
+    if (!["admin", "guru"].includes(teks(user.role))) return Response.json({ error: "Forbidden" }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));
     const terapkan = body?.terapkan === true;
     const semester = teks(body?.semester) || "Ganjil";
     const tahunAjaran = teks(body?.tahun_ajaran) || "2026/2027";
-    const tingkatDiminta: string[] = Array.isArray(body?.tingkat) && body.tingkat.length
+    let tingkatDiminta: string[] = Array.isArray(body?.tingkat) && body.tingkat.length
       ? body.tingkat.map((t: any) => teks(t))
       : ["7", "8", "9"];
-    const mapelDiminta: string[] = Array.isArray(body?.mapel) && body.mapel.length
+    let mapelDiminta: string[] = Array.isArray(body?.mapel) && body.mapel.length
       ? body.mapel.map((m: any) => teks(m))
       : [];
     const modeOverride = body?.mode && typeof body.mode === "object" ? body.mode : {};
+    const kelasAcuanId = teks(body?.kelas_acuan_id);
+    const gantiNama = body?.ganti_nama && teks(body.ganti_nama.dari) && teks(body.ganti_nama.ke)
+      ? { dari: teks(body.ganti_nama.dari), ke: teks(body.ganti_nama.ke) }
+      : null;
 
     const svcNilai = base44.asServiceRole.entities.Nilai;
     const svcLabel = base44.asServiceRole.entities.LabelNilaiHarian;
     const svcKelas = base44.asServiceRole.entities.Kelas;
 
-    const [kelasAll, labelAll, nilaiAll] = await Promise.all([
-      ambilSemua(svcKelas),
-      ambilFilter(svcLabel, { semester, tahun_ajaran: tahunAjaran }),
-      ambilFilter(svcNilai, { semester, tahun_ajaran: tahunAjaran }),
+    const kelasAll = await ambilSemua(svcKelas);
+    const kelasAcuan = kelasAcuanId ? kelasAll.find((k: any) => teks(k.id) === kelasAcuanId) : null;
+    if (kelasAcuan) {
+      const tingkatAcuan = teks(kelasAcuan.tingkat) || tingkatDariNama(teks(kelasAcuan.nama_kelas));
+      if (tingkatAcuan) tingkatDiminta = [tingkatAcuan];
+      if (mapelDiminta.length > 1) mapelDiminta = [mapelDiminta[0]];
+    }
+    const filterMapel = mapelDiminta.length === 1 ? { mapel: mapelDiminta[0] } : {};
+
+    // Ganti nama label: rombel lain yang memakai ejaan lama PERSIS sama ikut diganti,
+    // termasuk label pada nilai tersimpannya. Ejaan yang hanya mirip tidak disentuh.
+    if (terapkan && gantiNama && gantiNama.dari !== gantiNama.ke) {
+      const labelLama = await ambilFilter(svcLabel, {
+        semester, tahun_ajaran: tahunAjaran, ...filterMapel, label: gantiNama.dari,
+      });
+      for (const l of labelLama) {
+        const kelasLabel = teks(l.kelas_id);
+        if (kelasAcuanId && kelasLabel === kelasAcuanId) continue;
+        const sudahAda = await ambilFilter(svcLabel, {
+          kelas_id: kelasLabel, mapel: teks(l.mapel), semester,
+          tahun_ajaran: tahunAjaran, label: gantiNama.ke,
+        });
+        if (sudahAda.length) continue;
+        await svcLabel.update(l.id, { label: gantiNama.ke });
+        const dasar = {
+          kelas_id: kelasLabel, mapel: teks(l.mapel),
+          semester, tahun_ajaran: tahunAjaran,
+        };
+        await svcNilai.updateMany({ ...dasar, kompetensi_bab: gantiNama.dari }, { $set: { kompetensi_bab: gantiNama.ke, label: gantiNama.ke } });
+        await svcNilai.updateMany({ ...dasar, label: gantiNama.dari }, { $set: { kompetensi_bab: gantiNama.ke, label: gantiNama.ke } });
+      }
+    }
+
+    const [labelAll, nilaiAll] = await Promise.all([
+      ambilFilter(svcLabel, { semester, tahun_ajaran: tahunAjaran, ...filterMapel }),
+      ambilFilter(svcNilai, { semester, tahun_ajaran: tahunAjaran, ...filterMapel }),
     ]);
 
     const kelasMap = new Map<string, any>();
@@ -123,14 +161,19 @@ export default async function (req: Request): Promise<Response> {
     [...grup.values()]
       .sort((a, b) => a.tingkat.localeCompare(b.tingkat) || a.mapel.localeCompare(b.mapel))
       .forEach((g) => {
-        const mode = teks(modeOverride[g.tingkat]) || MODE_BAWAAN[g.tingkat] || "tambah";
+        const mode = teks(modeOverride[g.tingkat])
+          || (kelasAcuanId ? "lengkap" : MODE_BAWAAN[g.tingkat] || "tambah");
         const daftar = [...g.rombel.values()].sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas));
         if (daftar.length < 2) return;
 
-        // Acuan tetap: rombel A. Bila rombel A belum punya data mapel ini, pakai
-        // rombel paling awal (daftar sudah urut nama) — bukan yang kolomnya paling
-        // banyak, supaya acuan tidak berpindah-pindah antar proses.
-        const acuan = daftar.find((r) => r.nama_kelas === `${g.tingkat}A`) || daftar[0];
+        // Acuan: rombel tempat guru mengisi (bila sudah punya kolom), lalu rombel A,
+        // lalu rombel pertama yang sudah punya kolom. Rombel yang belum punya kolom
+        // ikut menerima struktur acuan sebagai kolom kosong.
+        const acuan = daftar.find((r) => r.kelas_id === kelasAcuanId && r.labels.length > 0)
+          || daftar.find((r) => r.nama_kelas === `${g.tingkat}A` && r.labels.length > 0)
+          || daftar.find((r) => r.nama_kelas === `${g.tingkat}A`)
+          || daftar.find((r) => r.labels.length > 0)
+          || daftar[0];
 
         // Daftar acuan: label record (urut) + label dari nilai acuan yang belum punya record
         const acuanLabels = urut(acuan.labels).map((l: any) => ({ text: teks(l.label), urutan: Number(l.urutan) || 0 }));
@@ -314,8 +357,8 @@ export default async function (req: Request): Promise<Response> {
     // ===== Verifikasi =====
     const [labelSesudah, nilaiSesudah] = terapkan
       ? await Promise.all([
-        ambilFilter(svcLabel, { semester, tahun_ajaran: tahunAjaran }),
-        ambilFilter(svcNilai, { semester, tahun_ajaran: tahunAjaran }),
+        ambilFilter(svcLabel, { semester, tahun_ajaran: tahunAjaran, ...filterMapel }),
+        ambilFilter(svcNilai, { semester, tahun_ajaran: tahunAjaran, ...filterMapel }),
       ])
       : [labelAll, nilaiAll];
 

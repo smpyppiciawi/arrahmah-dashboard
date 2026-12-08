@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
 import { muatLabelHarian, gantiLabelNilai } from '@/lib/labelHarian';
+import { sinkronStrukturSetingkat } from '@/lib/sinkronSetingkat';
 
 const pesanError = (err) => err?.response?.data?.detail || err?.message || 'Terjadi kesalahan pada server';
 
@@ -44,6 +45,20 @@ export function useLabelHarian({
     return [...rombel, ...lama].map(l => ({ ...l, text: labelDraft[l.id] ?? l.text }));
   }, [isHarianKategori, labelServer, existingForCombo, labelDraft]);
 
+  // Setiap perubahan struktur kolom rombel ini otomatis menyesuaikan rombel lain
+  // setingkat: kolom baru dibuat kosong, urutan disamakan, angka nilai tidak disentuh.
+  const sinkronSetingkat = async (gantiNama) => {
+    try {
+      await sinkronStrukturSetingkat({
+        tingkat: tingkatKelas, mapel, semester, tahun_ajaran,
+        kelasAcuanId: kelasId, gantiNama,
+      });
+      queryClient.invalidateQueries({ queryKey: ['label-harian'] });
+    } catch (err) {
+      console.error('Sinkron struktur setingkat gagal:', err);
+    }
+  };
+
   const tambahLabel = async () => {
     if (!isHarianKategori || !kelasId || !mapel) return;
     const urutan = (labelServer || []).reduce((m, l) => Math.max(m, Number(l.urutan) || 0), 0) + 1;
@@ -56,6 +71,7 @@ export function useLabelHarian({
       });
       await queryClient.refetchQueries({ queryKey: ['label-harian', labelKey] });
       setActiveLabelId(`s:${rec.id}`);
+      await sinkronSetingkat();
     } catch (err) {
       toast({ title: 'Gagal menambah label', description: pesanError(err), variant: 'destructive' });
     } finally {
@@ -88,6 +104,8 @@ export function useLabelHarian({
       await gantiLabelNilai({
         kelasId, mapel, semester, tahun_ajaran, dari: l.teksAsli, ke: teksBaru,
       });
+      // Ejaan baru ikut ke rombel lain yang memakai ejaan lama persis sama
+      await sinkronSetingkat({ dari: l.teksAsli, ke: teksBaru });
       // Nilai yang sudah tampil tetap di tempatnya sampai daftar label dimuat ulang
       setKelasNilaiData(prev => prev.map(r => {
         if (!r.existing?.[l.teksAsli]) return r;
@@ -98,7 +116,7 @@ export function useLabelHarian({
       setLabelDraft(prev => ({ ...prev, [id]: teksBaru }));
       queryClient.invalidateQueries({ queryKey: ['label-harian'] });
       queryClient.invalidateQueries({ queryKey: ['nilai'] });
-      toast({ title: 'Label diperbarui', description: `Nama kolom berlaku untuk kelas ${namaKelas || 'ini'} saja.` });
+      toast({ title: 'Label diperbarui', description: 'Nama kolom ikut disamakan pada rombel lain setingkat.' });
     } catch (err) {
       toast({ title: 'Gagal memperbarui label', description: pesanError(err), variant: 'destructive' });
     } finally {
