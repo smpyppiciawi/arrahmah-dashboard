@@ -311,7 +311,6 @@ export default function InputNilaiKelas() {
       tahunAjaran: tahunTerpilih,
       guru: kelasFormData.nama_guru || namaGuruPengampu(kelasFormData.kelas_id, kelasFormData.mapel),
       kkm: kkmPts,
-      modeNilai: pengaturan?.mode_nilai_siswa || 'Nilai',
       ...hasilLihat,
     });
     if (!dibuka) {

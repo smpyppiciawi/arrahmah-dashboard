@@ -50,15 +50,9 @@ export function cetakLeggerNilai({
   rerataUjian = null,
   konversiAktif = false,
   kkm = 75,
-  modeNilai = 'Nilai',
 }) {
-  // Mode Kriteria (pengaturan Mode Nilai) mencetak Tuntas / Belum Tuntas, bukan angka.
-  const kriteria = modeNilai === 'Kriteria';
-  const sel = (v) => {
-    if (typeof v !== 'number' || Number.isNaN(v)) return '';
-    if (!kriteria) return num(v);
-    return v >= kkm ? 'Tuntas' : 'Belum Tuntas';
-  };
+  // Legger selalu mencetak angka nilai — tidak terpengaruh Mode Nilai Akun Siswa.
+  const sel = (v) => (typeof v !== 'number' || Number.isNaN(v) ? '' : num(v));
   const kolomRerata = (ambil, kunci) => {
     const nilai = rows.map(r => ambil(r)?.[kunci]).filter(v => typeof v === 'number' && !Number.isNaN(v));
     return nilai.length ? nilai.reduce((a, b) => a + b, 0) / nilai.length : null;
@@ -137,7 +131,6 @@ export function cetakLeggerNilai({
       <tr><td>Guru Mata Pelajaran</td><td>:</td><td>${esc(guru || '-')}</td></tr>
       <tr><td>Jumlah Siswa</td><td>:</td><td>${rows.length}</td></tr>
       <tr><td>Nilai Ditampilkan</td><td>:</td><td>${konversiAktif ? 'Nilai Konversi' : 'Nilai Asli'}</td></tr>
-      <tr><td>Mode Nilai</td><td>:</td><td>${kriteria ? 'Kriteria (Tuntas / Belum Tuntas)' : 'Nilai Angka'}</td></tr>
     </table>
   </div>
 
@@ -147,7 +140,7 @@ export function cetakLeggerNilai({
     <tfoot>${barisRerata}</tfoot>
   </table>
 
-  <p class="catatan">Nilai Akhir Rapor dihitung dengan rumus yang sama seperti Pengelolaan Nilai.${konversiAktif ? ' Nilai yang tercantum adalah nilai konversi.' : ' Nilai yang tercantum adalah nilai asli guru.'}${kriteria ? ` Tuntas bila nilai ≥ KKM ${kkm}.` : ''}</p>
+  <p class="catatan">Nilai Akhir Rapor dihitung dengan rumus yang sama seperti Pengelolaan Nilai.${konversiAktif ? ' Nilai yang tercantum adalah nilai konversi.' : ' Nilai yang tercantum adalah nilai asli guru.'}</p>
 
   <div class="ttd">
     <div class="kolom">
