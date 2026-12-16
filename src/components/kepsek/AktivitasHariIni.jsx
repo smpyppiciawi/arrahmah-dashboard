@@ -1,10 +1,15 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
-import { UserCheck, BookOpen, MapPin, Clock } from 'lucide-react';
+import { UserCheck, BookOpen, MapPin, Clock, ClipboardList } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import RekapKehadiranPegawaiDialog from '@/components/kepsek/RekapKehadiranPegawaiDialog';
 
-export default function AktivitasHariIni({ absensiPegawaiList, jadwalPelajaranList, guruList, isDark = true }) {
+export default function AktivitasHariIni({
+  absensiPegawaiList, jadwalPelajaranList, guruList, isDark = true,
+  rekapPegawai, rekapPegawaiLoading, dateFrom, dateTo, t,
+}) {
+  const [rekapOpen, setRekapOpen] = useState(false);
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const todayDayName = format(new Date(), 'EEEE', { locale: idLocale });
 
@@ -45,10 +50,20 @@ export default function AktivitasHariIni({ absensiPegawaiList, jadwalPelajaranLi
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
       {/* Pegawai Hadir Hari Ini */}
       <div className={`rounded-2xl ${c.card} p-3 md:p-4`}>
-        <h3 className={`${c.text} font-bold text-sm mb-3 flex items-center gap-2`}>
-          <UserCheck className="w-4 h-4 text-emerald-500" /> Pegawai Hadir Hari Ini ({todayDayName})
-          <Badge className="bg-emerald-500/20 text-emerald-400 ml-auto">{pegawaiHadir.length}</Badge>
-        </h3>
+        <div className="flex items-center gap-2 mb-3">
+          <h3 className={`${c.text} font-bold text-sm flex items-center gap-2 min-w-0`}>
+            <UserCheck className="w-4 h-4 text-emerald-500 shrink-0" /> <span className="truncate">Pegawai Hadir Hari Ini ({todayDayName})</span>
+          </h3>
+          <Badge className="bg-emerald-500/20 text-emerald-400 ml-auto shrink-0">{pegawaiHadir.length}</Badge>
+          <button
+            type="button"
+            onClick={() => setRekapOpen(true)}
+            className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors ${isDark ? 'bg-slate-700/60 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'}`}
+            title="Buka rincian rekap kehadiran pegawai"
+          >
+            <ClipboardList className="w-3 h-3" /> Rekap
+          </button>
+        </div>
         <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
           {pegawaiHadir.length === 0 ? (
             <p className={`${c.textMuted} text-xs text-center py-8`}>Belum ada data kehadiran pegawai hari ini</p>
@@ -65,6 +80,17 @@ export default function AktivitasHariIni({ absensiPegawaiList, jadwalPelajaranLi
             </div>
           ))}
         </div>
+
+        <RekapKehadiranPegawaiDialog
+          open={rekapOpen}
+          onOpenChange={setRekapOpen}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          rekap={rekapPegawai}
+          isLoading={rekapPegawaiLoading}
+          isDark={isDark}
+          t={t || {}}
+        />
       </div>
 
       {/* Jadwal Mengajar Hari Ini */}

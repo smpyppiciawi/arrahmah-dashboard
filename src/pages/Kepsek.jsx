@@ -39,7 +39,6 @@ import BukuTamuKepsekWidget from '@/components/kepsek/BukuTamuKepsekWidget';
 import SaldoBreakdownDialog from '@/components/kepsek/SaldoBreakdownDialog';
 import { buildSaldoSumberDana } from '@/lib/saldoSumberDana';
 import KehadiranKepsekSection from '@/components/kepsek/KehadiranKepsekSection';
-import KehadiranPegawaiSection from '@/components/kepsek/KehadiranPegawaiSection';
 import { useAbsen3Hari, getSchoolWeek } from '@/hooks/useAbsen3Hari';
 import Absen3HariDialog from '@/components/kepsek/Absen3HariDialog';
 import { wibNow } from '@/lib/wib';
@@ -491,7 +490,17 @@ export default function Kepsek() {
         {/* Kalender & Pegawai Hadir Hari Ini — dipindah ke atas widget/panel */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-4">
           <div className="lg:col-span-2">
-            <AktivitasHariIni absensiPegawaiList={absensiPegawaiList} jadwalPelajaranList={jadwalPelajaranList} guruList={guruList} isDark={effIsDark} />
+            <AktivitasHariIni
+              absensiPegawaiList={absensiPegawaiList}
+              jadwalPelajaranList={jadwalPelajaranList}
+              guruList={guruList}
+              isDark={effIsDark}
+              rekapPegawai={rekapPegawai}
+              rekapPegawaiLoading={rekapPegawaiLoading}
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              t={t}
+            />
           </div>
           <KepsekKalender events={kalenderList} onEmail={handleEmail} today={wibNow()} isDark={effIsDark} />
         </div>
@@ -580,8 +589,6 @@ export default function Kepsek() {
             <BeasiswaDibantuWidget biayaKhususList={biayaKhususList} siswaList={siswaList} isDark={effIsDark} t={t} />
           </div>
         </div>
-
-        <KehadiranPegawaiSection dateFrom={dateFrom} dateTo={dateTo} rekap={rekapPegawai} isLoading={rekapPegawaiLoading} isDark={effIsDark} t={t} />
       </div>
 
       {retro && (
