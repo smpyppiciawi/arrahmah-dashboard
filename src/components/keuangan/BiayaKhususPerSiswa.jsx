@@ -226,6 +226,13 @@ export default function BiayaKhususPerSiswa({ biayaKhususList, kelasList, onDele
                           </span>
                         )}
                       </div>
+                      {Number(b.tarif_dasar) > 0 && Number(b.tarif_dasar) !== tagihan && (
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          Tarif dasar {formatRupiah(Number(b.tarif_dasar))}
+                          {b.beasiswa_aktif ? ' · keringanan beasiswa' : ''}
+                          {b.kategori_biaya && b.kategori_biaya !== 'Reguler' ? ` · ${b.kategori_biaya}` : ''}
+                        </p>
+                      )}
                       {b.keterangan && <p className="text-xs text-slate-400 mt-1">{b.keterangan}</p>}
                     </div>
                     {onDelete && (

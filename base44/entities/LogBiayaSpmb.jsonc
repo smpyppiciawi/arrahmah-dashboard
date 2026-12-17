@@ -1,0 +1,101 @@
+{
+  "name": "LogBiayaSpmb",
+  "type": "object",
+  "properties": {
+    "jenis": {
+      "type": "string",
+      "enum": [
+        "Konfigurasi Gelombang",
+        "Keringanan Pendaftar"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "description": "Asal perubahan: pengaturan biaya gelombang atau keputusan keringanan per pendaftar"
+    },
+    "ref_id": {
+      "type": "string",
+      "description": "ID record yang diubah (GelombangSPMB atau SPMBPendaftar)"
+    },
+    "ref_label": {
+      "type": "string",
+      "description": "Label tampilan record (nama gelombang / nama + nomor pendaftaran)"
+    },
+    "aktor": {
+      "type": "string",
+      "description": "Nama pengguna yang melakukan perubahan"
+    },
+    "waktu": {
+      "type": "string",
+      "description": "Timestamp ISO saat perubahan disimpan"
+    },
+    "sebelum": {
+      "type": "object",
+      "description": "Nilai biaya/keringanan sebelum perubahan"
+    },
+    "sesudah": {
+      "type": "object",
+      "description": "Nilai biaya/keringanan sesudah perubahan"
+    },
+    "alasan": {
+      "type": "string",
+      "description": "Alasan / keterangan perubahan"
+    }
+  },
+  "required": [
+    "jenis",
+    "ref_id",
+    "waktu"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

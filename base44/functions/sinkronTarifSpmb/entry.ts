@@ -66,8 +66,13 @@ export default async function (req) {
     // ===== 3. biaya_tertagih pendaftar disamakan dengan acuannya =====
     const patches = [];
     let tanpaAcuan = 0;
+    let dilewati = 0;
     for (const p of pendaftarList) {
       if (gelombangId && str(p.gelombang_id) !== gelombangId) continue;
+
+      // Pendaftar yang sudah punya snapshot biaya (termasuk hasil keringanan
+      // Bendahara) tidak diubah otomatis — snapshotnya tetap.
+      if (Number(p.biaya_akhir) > 0 || str(p.biaya_ditetapkan_at)) { dilewati++; continue; }
 
       let biaya = null;
       const gel = gelById.get(str(p.gelombang_id));
@@ -100,6 +105,7 @@ export default async function (req) {
       gelombang_diperbarui: gelombangDiperbarui,
       pendaftar_diperiksa: gelombangId ? pendaftarList.filter((p) => str(p.gelombang_id) === gelombangId).length : pendaftarList.length,
       pendaftar_diperbarui: patches.length,
+      pendaftar_dilewati: dilewati,
       tanpa_acuan: tanpaAcuan,
     });
   } catch (error) {

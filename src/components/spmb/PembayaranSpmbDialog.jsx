@@ -11,6 +11,7 @@ import { statusPembayaran } from '@/lib/spmbRepo';
 import FormTambahPembayaran from './pembayaran/FormTambahPembayaran';
 import RiwayatPembayaranTable from './pembayaran/RiwayatPembayaranTable';
 import PendaftarCetakDialog from './pendaftar/PendaftarCetakDialog';
+import BiayaKeringananCard from './pembayaran/BiayaKeringananCard';
 
 const WARNA_STATUS = {
   Lunas: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -25,6 +26,7 @@ export default function PembayaranSpmbDialog({
   gelombangList,
   canInput,
   canHapus,
+  canBiaya,
   onChanged,
 }) {
   const { toast } = useToast();
@@ -51,9 +53,11 @@ export default function PembayaranSpmbDialog({
     ? pendaftar
     : (pendaftarList || []).find((p) => p.id === pilihId) || null;
 
-  const biaya = Number(target?.biaya_tertagih) || 0;
+  const biaya = Number(target?.biaya_akhir) || Number(target?.biaya_tertagih) || 0;
+  const tarifDasar = Number(target?.tarif_dasar) || 0;
   const dibayar = Number(target?.total_dibayar) || 0;
   const sisa = Math.max(0, biaya - dibayar);
+  const kelebihan = Math.max(0, dibayar - biaya);
   const persen = biaya > 0 ? Math.min(100, Math.round((dibayar / biaya) * 100)) : 0;
   const status = target?.payment_status || statusPembayaran(dibayar, biaya) || 'Belum Bayar';
 
@@ -162,8 +166,14 @@ export default function PembayaranSpmbDialog({
               </div>
 
               <div className="mt-4 pt-3 border-t border-slate-200 space-y-1.5 text-sm">
+                {tarifDasar > 0 && tarifDasar !== biaya && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Tarif Dasar Gelombang</span>
+                    <span className="font-medium text-slate-500">{fmtRp(tarifDasar)}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Total Biaya</span>
+                  <span className="text-slate-500">Kewajiban Akhir</span>
                   <span className="font-semibold text-slate-800">{fmtRp(biaya)}</span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -174,6 +184,12 @@ export default function PembayaranSpmbDialog({
                   <span className="text-slate-500">Sisa</span>
                   <span className={`font-semibold ${sisa > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{fmtRp(sisa)}</span>
                 </div>
+                {kelebihan > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Kelebihan Bayar</span>
+                    <span className="font-semibold text-amber-600">{fmtRp(kelebihan)}</span>
+                  </div>
+                )}
                 <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden mt-2">
                   <div
                     className={`h-full rounded-full ${sisa > 0 ? 'bg-emerald-500' : 'bg-emerald-600'}`}
@@ -182,6 +198,13 @@ export default function PembayaranSpmbDialog({
                 </div>
               </div>
             </div>
+
+            <BiayaKeringananCard
+              pendaftar={target}
+              gelombangList={gelombangList}
+              canEdit={!!canBiaya}
+              onSaved={onChanged}
+            />
 
             {/* Riwayat pembayaran */}
             <div>

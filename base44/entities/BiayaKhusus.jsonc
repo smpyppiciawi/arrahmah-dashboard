@@ -58,6 +58,92 @@
     },
     "tahun_ajaran": {
       "type": "string"
+    },
+    "sumber": {
+      "type": "string",
+      "enum": [
+        "Manual",
+        "SPMB"
+      ],
+      "enumColors": [
+        "gray",
+        "blue"
+      ],
+      "default": "Manual",
+      "description": "Manual = dibuat Bendahara langsung; SPMB = kewajiban PPDB hasil finalisasi pendaftar"
+    },
+    "spmb_pendaftar_id": {
+      "type": "string",
+      "description": "ID SPMBPendaftar asal kewajiban ini"
+    },
+    "spmb_reg_number": {
+      "type": "string",
+      "description": "Nomor pendaftaran SPMB asal kewajiban ini"
+    },
+    "spmb_uid": {
+      "type": "string",
+      "description": "UID pendaftar/siswa \u2014 penghubung tetap ke riwayat SPMB"
+    },
+    "tarif_dasar": {
+      "type": "number",
+      "description": "Snapshot tarif dasar gelombang sebelum biaya khusus / keringanan"
+    },
+    "rincian_biaya": {
+      "type": "array",
+      "description": "Snapshot rincian item biaya saat kewajiban ditetapkan",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "nominal": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "kategori_biaya": {
+      "type": "string",
+      "enum": [
+        "Reguler",
+        "Yatim",
+        "Yatim Piatu"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "purple"
+      ],
+      "default": "Reguler",
+      "description": "Kategori biaya pendaftar saat kewajiban ditetapkan"
+    },
+    "beasiswa_aktif": {
+      "type": "boolean",
+      "default": false,
+      "description": "True = sebagian item rincian dibebaskan lewat beasiswa"
+    },
+    "beasiswa_item_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Item rincian yang dibebaskan"
+    },
+    "biaya_akhir": {
+      "type": "number",
+      "description": "Total kewajiban akhir setelah biaya khusus dan beasiswa"
+    },
+    "snapshot_at": {
+      "type": "string",
+      "description": "Timestamp ISO snapshot biaya yang dipakai kewajiban ini"
+    },
+    "snapshot_versi": {
+      "type": "number",
+      "description": "Versi konfigurasi gelombang yang dipakai snapshot ini"
     }
   },
   "required": [

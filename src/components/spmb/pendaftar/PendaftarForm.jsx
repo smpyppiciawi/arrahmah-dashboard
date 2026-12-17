@@ -13,6 +13,7 @@ import WilayahFields from './WilayahFields';
 import OrangTuaTabs from './OrangTuaTabs';
 import RiwayatPendidikanFields from './RiwayatPendidikanFields';
 import { buatPendaftar, perbaruiPendaftar } from '@/lib/spmbRepo';
+import { hitungBiaya, susunBiaya } from '@/lib/biayaSpmb';
 
 const STATUS = [
   { v: 'pending', l: 'Pending' },
@@ -52,6 +53,8 @@ const emptyForm = () => ({
   previous_school: '', previous_school_type: '', previous_school_address: '', previous_school_npsn: '', previous_school_year: '',
   registration_officer: '', registration_date: new Date().toISOString().slice(0, 10),
   status: 'pending', gelombang_id: '', wave: '', biaya_tertagih: 0,
+  tarif_dasar: 0, rincian_biaya: [], kategori_biaya: 'Reguler', kategori_biaya_terverifikasi: false,
+  beasiswa_aktif: false, beasiswa_item_ids: [], biaya_akhir: 0, gelombang_versi: 0, biaya_ditetapkan_at: '',
   uid: '', tarif_iuran_id: '', tahun_kas_pendaftaran: '',
   father_name: '', father_nik: '', father_birth_place: '', father_birth_date: '', father_education: '',
   father_job: '', father_income: '', father_phone: '',
@@ -113,12 +116,31 @@ export default function PendaftarForm({ initial, gelombangList, pendaftarList = 
     setErrors({});
     setBusy(true);
     try {
-      // Biaya tertagih selalu mengikuti gelombang yang dipilih
+      // Biaya mengikuti gelombang yang dipilih. Pendaftar yang sudah punya
+      // snapshot biaya tidak ditimpa otomatis saat gelombangnya tidak berubah.
       const gel = (gelombangList || []).find((g) => g.id === form.gelombang_id);
-      const payload = {
-        ...form,
-        biaya_tertagih: gel ? (Number(gel.biaya) || 0) : (Number(form.biaya_tertagih) || 0),
-      };
+      const gelombangBerubah = !initial?.id || String(initial?.gelombang_id || '') !== String(form.gelombang_id || '');
+      const punyaSnapshot = !!initial?.biaya_ditetapkan_at || Number(initial?.biaya_akhir) > 0;
+      const perluSnapshot = gelombangBerubah || !punyaSnapshot;
+
+      const payload = { ...form };
+      if (perluSnapshot) {
+        const kategori = form.kategori_biaya_terverifikasi ? (form.kategori_biaya || 'Reguler') : 'Reguler';
+        const acuan = susunBiaya(gel, kategori);
+        const hitung = hitungBiaya({
+          rincian: acuan.rincian,
+          beasiswa_aktif: !!form.beasiswa_aktif,
+          beasiswa_item_ids: form.beasiswa_item_ids || [],
+        });
+        payload.biaya_tertagih = hitung.akhir;
+        payload.biaya_akhir = hitung.akhir;
+        payload.tarif_dasar = acuan.tarif_dasar;
+        payload.rincian_biaya = acuan.rincian;
+        payload.gelombang_versi = Number(gel?.versi_konfigurasi) || 0;
+        payload.biaya_ditetapkan_at = new Date().toISOString();
+      } else {
+        payload.biaya_tertagih = Number(form.biaya_tertagih) || 0;
+      }
       delete payload.id; delete payload.created_date; delete payload.updated_date; delete payload.created_by_id;
       if (initial?.id) {
         const patch = { ...payload };

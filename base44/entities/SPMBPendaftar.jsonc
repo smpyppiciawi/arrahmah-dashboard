@@ -116,7 +116,97 @@
     "biaya_tertagih": {
       "type": "number",
       "default": 0,
-      "description": "Snapshot biaya pendaftaran sesuai gelombang/tarif saat pendaftaran"
+      "description": "Total biaya yang ditagihkan ke pendaftar \u2014 selalu sama dengan biaya_akhir (setelah biaya khusus & beasiswa)"
+    },
+    "tarif_dasar": {
+      "type": "number",
+      "description": "Snapshot tarif dasar gelombang saat biaya pendaftar ditetapkan"
+    },
+    "rincian_biaya": {
+      "type": "array",
+      "description": "Snapshot rincian item biaya yang dipakai pendaftar ini",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "nominal": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "kategori_biaya": {
+      "type": "string",
+      "enum": [
+        "Reguler",
+        "Yatim",
+        "Yatim Piatu"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "purple"
+      ],
+      "default": "Reguler",
+      "description": "Kategori biaya pendaftar. Hanya kategori terverifikasi yang memakai tarif khusus gelombang."
+    },
+    "kategori_biaya_terverifikasi": {
+      "type": "boolean",
+      "default": false,
+      "description": "True = kategori Yatim / Yatim Piatu sudah diperiksa dan disetujui Bendahara/Admin"
+    },
+    "kategori_biaya_oleh": {
+      "type": "string",
+      "description": "Nama pengguna yang memverifikasi kategori biaya"
+    },
+    "kategori_biaya_at": {
+      "type": "string",
+      "description": "Timestamp ISO verifikasi kategori biaya"
+    },
+    "beasiswa_aktif": {
+      "type": "boolean",
+      "default": false,
+      "description": "True = keringanan beasiswa diterapkan pada pendaftar ini"
+    },
+    "beasiswa_item_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "ID item rincian yang dibebaskan lewat beasiswa"
+    },
+    "beasiswa_keterangan": {
+      "type": "string",
+      "description": "Alasan / dasar pemberian keringanan"
+    },
+    "beasiswa_oleh": {
+      "type": "string",
+      "description": "Nama pengguna yang menetapkan keringanan"
+    },
+    "beasiswa_at": {
+      "type": "string",
+      "description": "Timestamp ISO keputusan keringanan terakhir"
+    },
+    "biaya_akhir": {
+      "type": "number",
+      "description": "Kewajiban akhir pendaftar setelah biaya khusus dan beasiswa"
+    },
+    "gelombang_versi": {
+      "type": "number",
+      "description": "Versi konfigurasi gelombang yang dipakai snapshot biaya pendaftar ini"
+    },
+    "biaya_ditetapkan_at": {
+      "type": "string",
+      "description": "Timestamp ISO saat snapshot biaya pendaftar ditetapkan"
+    },
+    "biaya_ditetapkan_oleh": {
+      "type": "string",
+      "description": "Nama pengguna yang menetapkan snapshot biaya pendaftar"
     },
     "wave": {
       "type": "string"

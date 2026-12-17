@@ -188,7 +188,12 @@ function PembayaranPage() {
                           <td className="px-4 py-2.5 font-medium text-slate-800">{d.nama}</td>
                           <td className="px-4 py-2.5 text-slate-600">{d.wave || '-'}</td>
                           <td className="px-4 py-2.5 text-slate-600">{d.tahun_ajaran || '-'}</td>
-                          <td className="px-4 py-2.5 text-right text-slate-600">{biaya ? fmtRp(biaya) : '-'}</td>
+                          <td className="px-4 py-2.5 text-right text-slate-600">
+                            {biaya ? fmtRp(biaya) : '-'}
+                            {Number(d.tarif_dasar) > 0 && Number(d.tarif_dasar) !== biaya && (
+                              <span className="block text-[10px] font-normal text-slate-400">dasar {fmtRp(d.tarif_dasar)}</span>
+                            )}
+                          </td>
                           <td className="px-4 py-2.5 text-right font-semibold text-slate-800">{fmtRp(d.total_dibayar)}</td>
                           <td className={`px-4 py-2.5 text-right font-semibold ${sisa > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{biaya ? fmtRp(sisa) : '-'}</td>
                           <td className="px-4 py-2.5"><StatusBadge status={d.status} /></td>
@@ -282,6 +287,7 @@ function PembayaranPage() {
         gelombangList={gelombangList}
         canInput={canInput}
         canHapus={canHapus}
+        canBiaya={bolehGelombang}
         onChanged={() => {
           qc.invalidateQueries({ queryKey: KUNCI_SPMB });
           qc.invalidateQueries({ queryKey: ['Keuangan'] });

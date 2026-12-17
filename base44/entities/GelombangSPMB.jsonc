@@ -39,6 +39,55 @@
       ],
       "default": "Aktif",
       "description": "Status gelombang"
+    },
+    "biaya_khusus_aktif": {
+      "type": "boolean",
+      "default": false,
+      "description": "ON = nominal biaya khusus Yatim / Yatim Piatu dipakai sebagai total kewajiban pengganti tarif dasar bagi pendaftar yang kategorinya terverifikasi."
+    },
+    "biaya_yatim": {
+      "type": "number",
+      "default": 0,
+      "description": "Nominal biaya khusus Yatim (0 = tidak ada tarif khusus, memakai tarif dasar)"
+    },
+    "biaya_yatim_piatu": {
+      "type": "number",
+      "default": 0,
+      "description": "Nominal biaya khusus Yatim Piatu (0 = tidak ada tarif khusus, memakai tarif dasar)"
+    },
+    "rincian_biaya": {
+      "type": "array",
+      "description": "Rincian item biaya gelombang. Total seluruh item harus sama dengan biaya gelombang agar dipakai sebagai acuan; bila kosong/tidak sama, sistem memakai satu item biaya pendaftaran.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID item (kunci pemilihan keringanan beasiswa)"
+          },
+          "nama": {
+            "type": "string",
+            "description": "Nama item biaya (contoh: Seragam, Buku, Kegiatan)"
+          },
+          "nominal": {
+            "type": "number",
+            "description": "Nominal item"
+          }
+        }
+      }
+    },
+    "versi_konfigurasi": {
+      "type": "number",
+      "default": 1,
+      "description": "Versi pengaturan biaya gelombang \u2014 naik setiap kali biaya/rincian berubah. Snapshot pendaftar menyimpan versi yang dipakainya."
+    },
+    "konfigurasi_diubah_at": {
+      "type": "string",
+      "description": "Timestamp ISO perubahan biaya terakhir"
+    },
+    "konfigurasi_diubah_oleh": {
+      "type": "string",
+      "description": "Nama pengguna yang terakhir mengubah biaya gelombang"
     }
   },
   "required": [

@@ -10,8 +10,13 @@ import { ConfirmDialog } from '@/components/ui/alert-dialog-confirm';
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, Pencil, Trash2, Loader2, Save, RefreshCw } from 'lucide-react';
 import { fmtRp } from '@/lib/spmbUtils';
+import GelombangBiayaFields from './gelombang/GelombangBiayaFields';
+import { totalRincian } from '@/lib/biayaSpmb';
 
-const empty = () => ({ nama: '', tanggal_mulai: '', tanggal_selesai: '', biaya: '', keterangan: '', status: 'Aktif', tahun_ajaran: '', tarif_iuran_id: '' });
+const empty = () => ({
+  nama: '', tanggal_mulai: '', tanggal_selesai: '', biaya: '', keterangan: '', status: 'Aktif', tahun_ajaran: '', tarif_iuran_id: '',
+  biaya_khusus_aktif: false, biaya_yatim: '', biaya_yatim_piatu: '', rincian_biaya: [],
+});
 
 export default function GelombangManager({ gelombangList, tahunAjaran, onChanged }) {
   const { toast } = useToast();
@@ -45,7 +50,14 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
     if (g) {
       // Tampilkan nominal tarif terkini agar tidak menyimpan angka lama
       const t = tarifList.find((x) => x.id === g.tarif_iuran_id);
-      setForm({ ...empty(), ...g, biaya: String(t?.nominal ?? g.biaya ?? '') });
+      setForm({
+        ...empty(),
+        ...g,
+        biaya: String(t?.nominal ?? g.biaya ?? ''),
+        biaya_yatim: g.biaya_yatim ? String(g.biaya_yatim) : '',
+        biaya_yatim_piatu: g.biaya_yatim_piatu ? String(g.biaya_yatim_piatu) : '',
+        rincian_biaya: Array.isArray(g.rincian_biaya) ? g.rincian_biaya : [],
+      });
     } else {
       setForm(empty());
     }
@@ -55,32 +67,35 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
   const simpan = async () => {
     if (!form.nama.trim()) { toast({ title: 'Nama gelombang wajib diisi', variant: 'destructive' }); return; }
     if (!form.tarif_iuran_id) { toast({ title: 'Pilih Tarif Iuran terlebih dahulu', description: 'Biaya dan tahun pelajaran mengikuti tarif dari Bendahara.', variant: 'destructive' }); return; }
+    // Nominal gelombang selalu mengikuti Tarif Iuran yang ditetapkan Bendahara
+    const tarif = tarifList.find((t) => t.id === form.tarif_iuran_id);
+    const biaya = Number(tarif?.nominal ?? form.biaya) || 0;
+    const rincian = Array.isArray(form.rincian_biaya) ? form.rincian_biaya : [];
+    if (rincian.length > 0) {
+      const total = totalRincian(rincian);
+      if (total !== biaya) {
+        toast({
+          title: 'Total rincian belum sesuai',
+          description: `Total ${fmtRp(total)} harus sama dengan biaya gelombang ${fmtRp(biaya)}.`,
+          variant: 'destructive',
+        });
+        return;
+      }
+    }
+
     setBusy(true);
     try {
-      // Nominal gelombang selalu mengikuti Tarif Iuran yang ditetapkan Bendahara
-      const tarif = tarifList.find((t) => t.id === form.tarif_iuran_id);
-      const payload = {
+      const res = await base44.functions.invoke('simpanGelombangBiaya', {
+        id: edit?.id || '',
         ...form,
-        biaya: Number(tarif?.nominal ?? form.biaya) || 0,
+        biaya,
         tahun_ajaran: String(tarif?.tahun_ajaran || form.tahun_ajaran || '').trim() || tahunAjaran || '',
-      };
-      const tersimpan = edit?.id
-        ? await base44.entities.GelombangSPMB.update(edit.id, payload)
-        : await base44.entities.GelombangSPMB.create(payload);
-
-      // Biaya seluruh pendaftar gelombang ini ikut disesuaikan
-      const hasil = await base44.functions
-        .invoke('sinkronTarifSpmb', { gelombang_id: tersimpan?.id || edit?.id })
-        .then((r) => r?.data)
-        .catch(() => null);
+      });
+      if (res?.data?.error) throw new Error(res.data.error);
 
       toast({
         title: 'Gelombang disimpan',
-        description: hasil
-          ? (Number(hasil.pendaftar_diperbarui) > 0
-            ? `${form.nama} — ${hasil.pendaftar_diperbarui} biaya pendaftar disesuaikan.`
-            : `${form.nama} — biaya pendaftar sudah sesuai.`)
-          : form.nama,
+        description: `${form.nama} — pengaturan biaya berlaku untuk pendaftar baru.`,
       });
       setOpen(false);
       onChanged?.();
@@ -100,7 +115,7 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
       const h = res?.data || {};
       toast({
         title: 'Biaya pendaftar disinkronkan',
-        description: `${h.gelombang_diperbarui || 0} gelombang dan ${h.pendaftar_diperbarui || 0} pendaftar diperbarui mengikuti Tarif Iuran.`,
+        description: `${h.gelombang_diperbarui || 0} gelombang dan ${h.pendaftar_diperbarui || 0} pendaftar diperbarui mengikuti Tarif Iuran${Number(h.pendaftar_dilewati) > 0 ? ` · ${h.pendaftar_dilewati} pendaftar bersnapshot tetap` : ''}.`,
       });
       onChanged?.();
     } catch (e) {
@@ -127,7 +142,7 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900">Gelombang Pendaftaran</h2>
-          <p className="text-sm text-slate-500">Biaya tiap gelombang mengikuti Tarif Iuran PPDB yang ditetapkan Bendahara.</p>
+          <p className="text-sm text-slate-500">Biaya tiap gelombang mengikuti Tarif Iuran PPDB. Rincian item dan biaya khusus berlaku untuk pendaftar baru.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={sinkronSemua} disabled={busySinkron} className="gap-2 bg-white">
@@ -167,7 +182,17 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
                     <td className="px-4 py-2.5 text-slate-600">
                       {g.tanggal_mulai || '-'}{g.tanggal_selesai ? ` s/d ${g.tanggal_selesai}` : ''}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-semibold text-slate-800">{fmtRp(g.biaya)}</td>
+                    <td className="px-4 py-2.5 text-right">
+                      <span className="font-semibold text-slate-800">{fmtRp(g.biaya)}</span>
+                      {(g.rincian_biaya?.length > 0 || (g.biaya_khusus_aktif && (g.biaya_yatim || g.biaya_yatim_piatu))) && (
+                        <span className="block text-[11px] font-normal text-slate-400">
+                          {g.rincian_biaya?.length > 0 ? `${g.rincian_biaya.length} item` : ''}
+                          {g.rincian_biaya?.length > 0 && g.biaya_khusus_aktif && (g.biaya_yatim || g.biaya_yatim_piatu) ? ' · ' : ''}
+                          {g.biaya_khusus_aktif && g.biaya_yatim ? `Yatim ${fmtRp(g.biaya_yatim)}` : ''}
+                          {g.biaya_khusus_aktif && g.biaya_yatim_piatu ? ` · Yatim Piatu ${fmtRp(g.biaya_yatim_piatu)}` : ''}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5">
                       <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${g.status === 'Tidak Aktif' ? 'bg-slate-100 text-slate-500' : 'bg-emerald-100 text-emerald-700'}`}>
                         {g.status || 'Aktif'}
@@ -192,7 +217,7 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg max-h-[92vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{edit ? 'Ubah Gelombang' : 'Tambah Gelombang'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
@@ -226,6 +251,7 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
               <Label className="text-xs text-slate-600">Biaya Pendaftaran</Label>
               <Input value={form.biaya ? fmtRp(Number(form.biaya) || 0) : '-'} readOnly className="bg-slate-50 text-slate-600" />
             </div>
+            <GelombangBiayaFields form={form} set={set} biaya={Number(form.biaya) || 0} />
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label className="text-xs text-slate-600">Tahun Pelajaran</Label>
