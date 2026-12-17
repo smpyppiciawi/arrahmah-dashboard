@@ -7,8 +7,8 @@ import { Plus, Trash2, Check, Info } from 'lucide-react';
 import { fmtRp } from '@/lib/spmbUtils';
 import { totalRincian } from '@/lib/biayaSpmb';
 
-// Dua bagian terpisah: tabel Rincian Biaya dan pengaturan Biaya Khusus
-// Yatim / Yatim Piatu pada satu gelombang SPMB.
+// Isi kolom kanan dialog gelombang: tabel Rincian Biaya dan pengaturan
+// Biaya Khusus Yatim / Yatim Piatu.
 export default function GelombangBiayaFields({ form, set, biaya }) {
   const rincian = Array.isArray(form.rincian_biaya) ? form.rincian_biaya : [];
   const total = totalRincian(rincian);
@@ -28,28 +28,24 @@ export default function GelombangBiayaFields({ form, set, biaya }) {
 
   return (
     <div className="space-y-3">
-      {/* Bagian 1 — Rincian Biaya */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2">
-          <div>
-            <p className="text-sm font-semibold text-slate-800">Rincian Biaya</p>
-            <p className="text-[11px] text-slate-500">Item biaya yang bisa dibebaskan lewat beasiswa.</p>
-          </div>
-          <Button type="button" size="sm" variant="outline" onClick={tambahItem} className="h-8 gap-1.5 bg-white">
-            <Plus className="w-3.5 h-3.5" /> Item
-          </Button>
-        </div>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11px] leading-snug text-slate-500">Item biaya yang bisa dibebaskan lewat beasiswa.</p>
+        <Button type="button" size="sm" variant="outline" onClick={tambahItem} className="h-8 shrink-0 gap-1.5 bg-white">
+          <Plus className="w-3.5 h-3.5" /> Item
+        </Button>
+      </div>
 
-        {rincian.length === 0 ? (
-          <p className="px-3 py-3 text-[11px] text-slate-500">
-            Belum ada rincian. Biaya gelombang akan tampil sebagai satu item "Biaya Pendaftaran".
-          </p>
-        ) : (
+      {rincian.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-slate-300 px-3 py-4 text-center text-[11px] text-slate-500">
+          Belum ada rincian. Biaya gelombang tampil sebagai satu item "Biaya Pendaftaran".
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-lg border border-slate-200">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
                 <th className="px-3 py-1.5 text-left font-semibold">Item Biaya</th>
-                <th className="w-32 px-3 py-1.5 text-right font-semibold">Nominal</th>
+                <th className="w-28 px-3 py-1.5 text-right font-semibold">Nominal</th>
                 <th className="w-9 px-2 py-1.5" />
               </tr>
             </thead>
@@ -98,18 +94,21 @@ export default function GelombangBiayaFields({ form, set, biaya }) {
               </tr>
             </tfoot>
           </table>
-        )}
+        </div>
+      )}
 
-        {!cocok && (
-          <p className="border-t border-rose-100 bg-rose-50 px-3 py-1.5 text-[11px] text-rose-700">
-            Total rincian harus sama dengan biaya gelombang {fmtRp(Number(biaya) || 0)}.
-          </p>
-        )}
-      </div>
+      {!cocok && (
+        <p className="text-[11px] text-rose-600">
+          Total rincian harus sama dengan biaya gelombang {fmtRp(Number(biaya) || 0)}.
+        </p>
+      )}
 
-      {/* Bagian 2 — Biaya Khusus */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <button type="button" onClick={() => set('biaya_khusus_aktif', !form.biaya_khusus_aktif)} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left">
+      <div className="space-y-2 border-t border-slate-200 pt-3">
+        <button
+          type="button"
+          onClick={() => set('biaya_khusus_aktif', !form.biaya_khusus_aktif)}
+          className="flex w-full items-center gap-2.5 text-left"
+        >
           <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border ${form.biaya_khusus_aktif ? 'border-emerald-500 bg-emerald-500' : 'border-slate-300 bg-white'}`}>
             {form.biaya_khusus_aktif && <Check className="w-3 h-3 text-white" />}
           </span>
@@ -120,40 +119,42 @@ export default function GelombangBiayaFields({ form, set, biaya }) {
         </button>
 
         {form.biaya_khusus_aktif && (
-          <table className="w-full border-t border-slate-100 text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-500">
-                <th className="px-3 py-1.5 text-left font-semibold">Kategori</th>
-                <th className="w-40 px-3 py-1.5 text-right font-semibold">Nominal</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-b border-slate-100">
-                <td className="px-3 py-1.5">
-                  <Label className="text-xs text-slate-700">Yatim</Label>
-                </td>
-                <td className="px-3 py-1.5">
-                  <RupiahInput
-                    value={form.biaya_yatim ?? ''}
-                    onChange={(v) => set('biaya_yatim', v)}
-                    className="h-8 bg-white text-right text-xs"
-                  />
-                </td>
-              </tr>
-              <tr>
-                <td className="px-3 py-1.5">
-                  <Label className="text-xs text-slate-700">Yatim Piatu</Label>
-                </td>
-                <td className="px-3 py-1.5">
-                  <RupiahInput
-                    value={form.biaya_yatim_piatu ?? ''}
-                    onChange={(v) => set('biaya_yatim_piatu', v)}
-                    className="h-8 bg-white text-right text-xs"
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div className="overflow-hidden rounded-lg border border-slate-200">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                  <th className="px-3 py-1.5 text-left font-semibold">Kategori</th>
+                  <th className="w-36 px-3 py-1.5 text-right font-semibold">Nominal</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-slate-100">
+                  <td className="px-3 py-1.5">
+                    <Label className="text-xs text-slate-700">Yatim</Label>
+                  </td>
+                  <td className="px-3 py-1.5">
+                    <RupiahInput
+                      value={form.biaya_yatim ?? ''}
+                      onChange={(v) => set('biaya_yatim', v)}
+                      className="h-8 bg-white text-right text-xs"
+                    />
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-1.5">
+                    <Label className="text-xs text-slate-700">Yatim Piatu</Label>
+                  </td>
+                  <td className="px-3 py-1.5">
+                    <RupiahInput
+                      value={form.biaya_yatim_piatu ?? ''}
+                      onChange={(v) => set('biaya_yatim_piatu', v)}
+                      className="h-8 bg-white text-right text-xs"
+                    />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

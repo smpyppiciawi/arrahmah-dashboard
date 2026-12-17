@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/ui/alert-dialog-confirm';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, Pencil, Trash2, Loader2, Save, RefreshCw } from 'lucide-react';
+import { Plus, Pencil, Trash2, Loader2, Save, RefreshCw, CalendarDays, Wallet } from 'lucide-react';
 import { fmtRp } from '@/lib/spmbUtils';
 import GelombangBiayaFields from './gelombang/GelombangBiayaFields';
 import { totalRincian } from '@/lib/biayaSpmb';
@@ -217,60 +217,75 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl max-h-[92vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{edit ? 'Ubah Gelombang' : 'Tambah Gelombang'}</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <Label className="text-xs text-slate-600">Nama Gelombang</Label>
-              <Input value={form.nama} onChange={(e) => set('nama', e.target.value)} placeholder="Gelombang 1" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs text-slate-600">Tanggal Mulai</Label>
-                <Input type="date" value={form.tanggal_mulai} onChange={(e) => set('tanggal_mulai', e.target.value)} />
+          <div className="grid gap-4 md:grid-cols-2">
+            {/* Kolom kiri — data gelombang */}
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
+                <CalendarDays className="w-4 h-4 text-slate-400" />
+                <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Data Gelombang</p>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-slate-600">Tanggal Selesai</Label>
-                <Input type="date" value={form.tanggal_selesai} onChange={(e) => set('tanggal_selesai', e.target.value)} />
+                <Label className="text-xs text-slate-600">Nama Gelombang</Label>
+                <Input value={form.nama} onChange={(e) => set('nama', e.target.value)} placeholder="Gelombang 1" />
               </div>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-slate-600">Tarif Iuran (ditetapkan Bendahara)</Label>
-              <Select value={form.tarif_iuran_id || ''} onValueChange={pilihTarif}>
-                <SelectTrigger><SelectValue placeholder="Pilih tarif PPDB..." /></SelectTrigger>
-                <SelectContent>
-                  {tarifList.length === 0 && <SelectItem value="__kosong__" disabled>Belum ada tarif PPDB</SelectItem>}
-                  {tarifList.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>{t.nama} — {fmtRp(t.nominal)} (TA {t.tahun_ajaran || '-'})</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-[11px] text-slate-400">Biaya gelombang mengikuti nominal tarif terpilih.</p>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-slate-600">Biaya Pendaftaran</Label>
-              <Input value={form.biaya ? fmtRp(Number(form.biaya) || 0) : '-'} readOnly className="bg-slate-50 text-slate-600" />
-            </div>
-            <GelombangBiayaFields form={form} set={set} biaya={Number(form.biaya) || 0} />
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs text-slate-600">Tahun Pelajaran</Label>
-                <Input value={form.tahun_ajaran || '-'} readOnly className="bg-slate-50 text-slate-600" />
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs text-slate-600">Tanggal Mulai</Label>
+                  <Input type="date" value={form.tanggal_mulai} onChange={(e) => set('tanggal_mulai', e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-slate-600">Tanggal Selesai</Label>
+                  <Input type="date" value={form.tanggal_selesai} onChange={(e) => set('tanggal_selesai', e.target.value)} />
+                </div>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-slate-600">Status</Label>
-                <Select value={form.status} onValueChange={(v) => set('status', v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Label className="text-xs text-slate-600">Tarif Iuran (ditetapkan Bendahara)</Label>
+                <Select value={form.tarif_iuran_id || ''} onValueChange={pilihTarif}>
+                  <SelectTrigger><SelectValue placeholder="Pilih tarif PPDB..." /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Aktif">Aktif</SelectItem>
-                    <SelectItem value="Tidak Aktif">Tidak Aktif</SelectItem>
+                    {tarifList.length === 0 && <SelectItem value="__kosong__" disabled>Belum ada tarif PPDB</SelectItem>}
+                    {tarifList.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>{t.nama} — {fmtRp(t.nominal)} (TA {t.tahun_ajaran || '-'})</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
+                <p className="text-[11px] text-slate-400">Biaya gelombang mengikuti nominal tarif terpilih.</p>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-slate-600">Biaya Pendaftaran</Label>
+                <Input value={form.biaya ? fmtRp(Number(form.biaya) || 0) : '-'} readOnly className="bg-slate-50 text-slate-600" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs text-slate-600">Tahun Pelajaran</Label>
+                  <Input value={form.tahun_ajaran || '-'} readOnly className="bg-slate-50 text-slate-600" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-slate-600">Status</Label>
+                  <Select value={form.status} onValueChange={(v) => set('status', v)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Aktif">Aktif</SelectItem>
+                      <SelectItem value="Tidak Aktif">Tidak Aktif</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-slate-600">Keterangan</Label>
+                <Input value={form.keterangan} onChange={(e) => set('keterangan', e.target.value)} />
               </div>
             </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-slate-600">Keterangan</Label>
-              <Input value={form.keterangan} onChange={(e) => set('keterangan', e.target.value)} />
+
+            {/* Kolom kanan — rincian biaya & biaya khusus */}
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
+                <Wallet className="w-4 h-4 text-slate-400" />
+                <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Rincian Biaya</p>
+              </div>
+              <GelombangBiayaFields form={form} set={set} biaya={Number(form.biaya) || 0} />
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
