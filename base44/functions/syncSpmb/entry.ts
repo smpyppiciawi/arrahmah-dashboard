@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { secrets } from 'base44:runtime';
 import { tautkanSpmbKeuangan } from '../../shared/rekonsiliasiCore.ts';
+import { hitungUlangPembayaran } from '../../shared/spmbEntitas.ts';
 
 const ALLOWED_ROLES = ['admin', 'tu', 'kepsek', 'bendahara'];
 
@@ -8,6 +9,8 @@ function str(v) {
   if (v === null || v === undefined) return '';
   return String(v);
 }
+
+const asArray = (res) => (Array.isArray(res) ? res : (res?.items || []));
 
 export default async function(req) {
   try {
@@ -81,10 +84,17 @@ export default async function(req) {
       return siswaPeta.get(id) || null;
     };
 
-    // ===== 4. Upsert SiswaSPMB + sinkron pembayaran =====
-    const existing = await svc.entities.SiswaSPMB.list();
+    // ===== 4. Upsert SPMBPendaftar + SPMBWawancara + SPMBPembayaran =====
+    const existing = asArray(await svc.entities.SPMBPendaftar.list('-created_date', 2000));
     const byReg = {};
     for (const e of existing) byReg[str(e.reg_number)] = e;
+
+    const wawancaraSemua = asArray(await svc.entities.SPMBWawancara.list('-created_date', 2000));
+    const wByReg = {};
+    for (const w of wawancaraSemua) if (str(w.reg_number)) wByReg[str(w.reg_number)] = w;
+
+    const bayarSemua = asArray(await svc.entities.SPMBPembayaran.list('-created_date', 5000));
+    const pidAda = new Set(bayarSemua.map((b) => str(b.payment_id)).filter(Boolean));
 
     let created = 0, updated = 0, paymentsNew = 0, keuanganCreated = 0;
     const errors = [];
@@ -122,11 +132,6 @@ export default async function(req) {
         registration_date: str(s.registration_date),
         status: str(s.status),
         payment_status: str(s.payment_status),
-        interview_status: str(s.interview_status),
-        interview_date: str(s.interview_date),
-        interview_officer: str(s.interview_officer),
-        interview_notes: str(s.interview_notes),
-        interview_answers: answers,
         father_name: str(s.father_name),
         father_phone: str(s.father_phone),
         father_job: str(s.father_job),
@@ -145,44 +150,41 @@ export default async function(req) {
       if (bridge) {
         // update hanya jika ada perubahan dari SPMB
         if (str(bridge.spmb_updated_at) !== str(s.updated_date) || str(bridge.status) !== str(s.status)) {
-          await svc.entities.SiswaSPMB.update(bridge.id, payload);
+          await svc.entities.SPMBPendaftar.update(bridge.id, payload);
           updated++;
           bridge = { ...bridge, ...payload };
         }
       } else {
-        bridge = await svc.entities.SiswaSPMB.create(payload);
+        bridge = await svc.entities.SPMBPendaftar.create(payload);
         created++;
         byReg[reg] = bridge;
       }
       if (!bridge) { errors.push(`Gagal membuat record ${reg}`); continue; }
 
+      // ===== wawancara pendaftar ini =====
+      const isiWawancara = {
+        pendaftar_id: bridge.id,
+        reg_number: reg,
+        uid: str(bridge.uid),
+        nama: str(s.full_name),
+        interview_status: str(s.interview_status),
+        interview_date: str(s.interview_date),
+        interview_officer: str(s.interview_officer),
+        interview_notes: str(s.interview_notes),
+        interview_answers: answers,
+      };
+      const wAda = wByReg[reg];
+      if (wAda) {
+        await svc.entities.SPMBWawancara.update(wAda.id, isiWawancara);
+      } else {
+        wByReg[reg] = await svc.entities.SPMBWawancara.create(isiWawancara);
+      }
+
       // ===== sinkron pembayaran pendaftar ini =====
       const list = paymentsByStudent[str(s.id)] || [];
-      const existingPays = Array.isArray(bridge.pembayaran) ? bridge.pembayaran : [];
-      const knownIds = new Set(existingPays.map((p) => str(p.payment_id)));
-      // Idempotensi: isi ulang keuangan_id pembayaran yang tercatat tetapi belum tertaut
-      let hasNewBackfill = false;
-      for (const p of existingPays) {
-        if (!str(p.payment_id) || str(p.keuangan_id)) continue;
-        const keuLama = await svc.entities.Keuangan.filter({ ref_payment_id: str(p.payment_id) });
-        if (keuLama.length > 0) {
-          p.keuangan_id = keuLama[0].id;
-          hasNewBackfill = true;
-        }
-      }
-      if (hasNewBackfill) {
-        await svc.entities.SiswaSPMB.update(bridge.id, {
-          pembayaran: existingPays,
-          total_dibayar: existingPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0),
-        });
-        bridge = { ...bridge, pembayaran: existingPays };
-      }
-      const totalBefore = existingPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
-      let total = existingPays.map((p) => ({ ...p }));
-      let hasNew = false;
       for (const p of list) {
         const pid = str(p.id);
-        if (!pid || knownIds.has(pid)) continue;
+        if (!pid || pidAda.has(pid)) continue;
         const nominal = Number(p.amount) || 0;
         const tanggal = str(p.payment_date) || str(p.created_date).slice(0, 10);
         const notes = str(p.notes);
@@ -226,14 +228,27 @@ export default async function(req) {
           errors.push(`Keuangan ${reg}/${pid}: ${str(e && e.message ? e.message : e).slice(0, 120)}`);
         }
 
-        total.push({ payment_id: pid, tanggal, nominal, catatan: notes, keuangan_id: keuanganId });
+        await svc.entities.SPMBPembayaran.create({
+          pendaftar_id: bridge.id,
+          reg_number: reg,
+          uid: str(bridge.uid),
+          nama: str(s.full_name),
+          payment_id: pid,
+          tanggal,
+          jenis: label || 'Biaya Pendaftaran',
+          nominal,
+          catatan: notes,
+          keuangan_id: keuanganId,
+          tahun_ajaran_kas: taAktif,
+          tahun_ajaran_tujuan: str(bridge.tahun_ajaran),
+          dicatat_oleh: 'Sinkronisasi SPMB',
+          sumber: 'Sinkronisasi SPMB',
+        });
+        pidAda.add(pid);
         paymentsNew++;
-        hasNew = true;
       }
-      if (hasNew) {
-        const totalDibayar = total.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
-        await svc.entities.SiswaSPMB.update(bridge.id, { pembayaran: total, total_dibayar: totalDibayar });
-      }
+
+      if (list.length > 0) await hitungUlangPembayaran(svc, bridge.id);
     }
 
     // Tautkan transaksi SPMB lama yang belum terhubung (idempoten, kecocokan pasti saja)

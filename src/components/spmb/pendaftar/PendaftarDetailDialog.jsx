@@ -3,9 +3,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import StatusBadge from '@/components/spmb/StatusBadge';
-import { base44 } from '@/api/base44Client';
 import { DOC_FIELDS } from '@/lib/spmbDaftar';
 import { fmtRp } from '@/lib/spmbUtils';
+import { perbaruiPendaftar } from '@/lib/spmbRepo';
 import { Pencil, FileText, Receipt } from 'lucide-react';
 import DetailTabData from './DetailTabData';
 import DetailTabSeragam from './DetailTabSeragam';
@@ -24,7 +24,7 @@ export default function PendaftarDetailDialog({ data, open, onOpenChange, canMan
   const berkas = DOC_FIELDS.filter((b) => row[b.key]).length;
 
   const simpan = async (patch) => {
-    await base44.entities.SiswaSPMB.update(row.id, patch);
+    await perbaruiPendaftar(row.id, patch);
     setRow((r) => ({ ...r, ...patch }));
     onSaved?.();
   };

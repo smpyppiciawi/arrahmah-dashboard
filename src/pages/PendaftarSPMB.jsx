@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/lib/AuthContext';
 import { Search, Users, UserCheck, Clock, XCircle, BadgeCheck, Plus } from 'lucide-react';
 import { bolehAksesSpmb, bolehKelolaPenuhSpmb } from '@/lib/spmbAkses';
+import { daftarPendaftar, hapusPendaftar, KUNCI_SPMB } from '@/lib/spmbRepo';
 
 const STATUS_OPTIONS = [
   { v: 'all', l: 'Semua Status' },
@@ -48,8 +49,8 @@ function PendaftarPage() {
   const canHapus = bolehKelolaPenuhSpmb(user?.role);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['SiswaSPMB'],
-    queryFn: () => base44.entities.SiswaSPMB.list('-created_date', 200),
+    queryKey: KUNCI_SPMB,
+    queryFn: () => daftarPendaftar(200),
   });
   const gelombangQ = useQuery({ queryKey: ['GelombangSPMB'], queryFn: () => base44.entities.GelombangSPMB.list('nama') });
   const pengaturanQ = useQuery({ queryKey: ['PengaturanAplikasi'], queryFn: () => base44.entities.PengaturanAplikasi.list() });
@@ -104,8 +105,8 @@ function PendaftarPage() {
   const hapusPendaftar = async () => {
     if (!hapus) return;
     try {
-      await base44.entities.SiswaSPMB.delete(hapus.id);
-      await qc.invalidateQueries({ queryKey: ['SiswaSPMB'] });
+      await hapusPendaftar(hapus.id);
+      await qc.invalidateQueries({ queryKey: KUNCI_SPMB });
       toast({ title: 'Pendaftar dihapus', description: hapus.nama });
       setHapus(null);
     } catch (e) {

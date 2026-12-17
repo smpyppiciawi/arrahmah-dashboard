@@ -1,4 +1,5 @@
 import { base44 } from '@/api/base44Client';
+import { perbaruiPendaftar } from '@/lib/spmbRepo';
 
 export const fmtRp = (n) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n) || 0);
@@ -29,7 +30,7 @@ export async function buatDrafHomeVisit(bridge, siswa, tahunAjaran) {
     tahun_ajaran: tahunAjaran || '',
     catatan_tambahan: catatan.slice(0, 2000),
   });
-  await base44.entities.SiswaSPMB.update(bridge.id, { homevisit_id: hv.id });
+  await perbaruiPendaftar(bridge.id, { homevisit_id: hv.id });
   return hv.id;
 }
 

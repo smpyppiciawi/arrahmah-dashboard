@@ -1,0 +1,469 @@
+{
+  "name": "SPMBPendaftar",
+  "type": "object",
+  "properties": {
+    "reg_number": {
+      "type": "string",
+      "description": "Nomor pendaftaran SPMB (kunci unik pendaftar)"
+    },
+    "uid": {
+      "type": "string",
+      "description": "UID permanen pendaftar \u2014 dipakai ulang sebagai UID siswa aktif saat finalisasi agar riwayat tetap utuh"
+    },
+    "spmb_student_id": {
+      "type": "string",
+      "description": "ID record pada aplikasi SPMB eksternal (arsip sinkronisasi)"
+    },
+    "nama": {
+      "type": "string",
+      "description": "Nama lengkap pendaftar"
+    },
+    "nickname": {
+      "type": "string"
+    },
+    "gender": {
+      "type": "string",
+      "enum": [
+        "Laki-laki",
+        "Perempuan"
+      ],
+      "description": "Jenis kelamin"
+    },
+    "nisn": {
+      "type": "string"
+    },
+    "nik": {
+      "type": "string"
+    },
+    "birth_place": {
+      "type": "string"
+    },
+    "birth_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "religion": {
+      "type": "string"
+    },
+    "kewarganegaraan": {
+      "type": "string",
+      "enum": [
+        "WNI",
+        "WNA"
+      ],
+      "default": "WNI"
+    },
+    "anak_ke": {
+      "type": "string"
+    },
+    "jumlah_saudara": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "rt": {
+      "type": "string"
+    },
+    "rw": {
+      "type": "string"
+    },
+    "village": {
+      "type": "string"
+    },
+    "district": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "province": {
+      "type": "string"
+    },
+    "postal_code": {
+      "type": "string"
+    },
+    "province_code": {
+      "type": "string"
+    },
+    "city_code": {
+      "type": "string"
+    },
+    "district_code": {
+      "type": "string"
+    },
+    "village_code": {
+      "type": "string"
+    },
+    "memiliki_kip_kps_pkh": {
+      "type": "string",
+      "enum": [
+        "Ya",
+        "Tidak"
+      ],
+      "default": "Tidak"
+    },
+    "registration_officer": {
+      "type": "string",
+      "description": "Nama petugas pendaftaran yang menerima berkas"
+    },
+    "gelombang_id": {
+      "type": "string"
+    },
+    "tarif_iuran_id": {
+      "type": "string"
+    },
+    "biaya_tertagih": {
+      "type": "number",
+      "default": 0,
+      "description": "Snapshot biaya pendaftaran sesuai gelombang/tarif saat pendaftaran"
+    },
+    "wave": {
+      "type": "string"
+    },
+    "registration_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "verified",
+        "accepted",
+        "tarik_berkas",
+        "undur_diri"
+      ],
+      "description": "Status pendaftaran"
+    },
+    "payment_status": {
+      "type": "string",
+      "description": "Status pembayaran pendaftar \u2014 dihitung ulang dari record SPMBPembayaran"
+    },
+    "total_dibayar": {
+      "type": "number",
+      "default": 0,
+      "description": "Total pembayaran tercatat \u2014 dihitung ulang dari record SPMBPembayaran"
+    },
+    "father_name": {
+      "type": "string"
+    },
+    "father_nik": {
+      "type": "string"
+    },
+    "father_birth_place": {
+      "type": "string"
+    },
+    "father_birth_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "father_education": {
+      "type": "string"
+    },
+    "father_job": {
+      "type": "string"
+    },
+    "father_income": {
+      "type": "string"
+    },
+    "father_phone": {
+      "type": "string"
+    },
+    "mother_name": {
+      "type": "string"
+    },
+    "mother_nik": {
+      "type": "string"
+    },
+    "mother_birth_place": {
+      "type": "string"
+    },
+    "mother_birth_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "mother_education": {
+      "type": "string"
+    },
+    "mother_job": {
+      "type": "string"
+    },
+    "mother_income": {
+      "type": "string"
+    },
+    "mother_phone": {
+      "type": "string"
+    },
+    "guardian_name": {
+      "type": "string"
+    },
+    "guardian_nik": {
+      "type": "string"
+    },
+    "guardian_birth_place": {
+      "type": "string"
+    },
+    "guardian_birth_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "guardian_education": {
+      "type": "string"
+    },
+    "guardian_job": {
+      "type": "string"
+    },
+    "guardian_income": {
+      "type": "string"
+    },
+    "guardian_phone": {
+      "type": "string"
+    },
+    "previous_school": {
+      "type": "string"
+    },
+    "previous_school_type": {
+      "type": "string"
+    },
+    "previous_school_address": {
+      "type": "string"
+    },
+    "previous_school_npsn": {
+      "type": "string"
+    },
+    "previous_school_year": {
+      "type": "string"
+    },
+    "seragam_batik": {
+      "type": "string"
+    },
+    "seragam_olahraga": {
+      "type": "string"
+    },
+    "kebaya_ukuran": {
+      "type": "string"
+    },
+    "pangsi_ukuran": {
+      "type": "string"
+    },
+    "mengaji_level": {
+      "type": "string",
+      "enum": [
+        "Al-Qur'an",
+        "Iqro"
+      ]
+    },
+    "mengaji_iqro": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    "mengaji_catatan": {
+      "type": "string"
+    },
+    "photo_url": {
+      "type": "string"
+    },
+    "doc_birth_certificate": {
+      "type": "boolean",
+      "default": false
+    },
+    "doc_family_card": {
+      "type": "boolean",
+      "default": false
+    },
+    "doc_ktp_father": {
+      "type": "boolean",
+      "default": false
+    },
+    "doc_ktp_mother": {
+      "type": "boolean",
+      "default": false
+    },
+    "doc_photo_3x4": {
+      "type": "boolean",
+      "default": false
+    },
+    "doc_ijazah": {
+      "type": "boolean",
+      "default": false
+    },
+    "doc_skhun": {
+      "type": "boolean",
+      "default": false
+    },
+    "doc_nisn_card": {
+      "type": "boolean",
+      "default": false
+    },
+    "doc_kip": {
+      "type": "boolean",
+      "default": false
+    },
+    "siswa_id": {
+      "type": "string",
+      "description": "ID Siswa aktif hasil finalisasi"
+    },
+    "tagihan_biaya_khusus_id": {
+      "type": "string",
+      "description": "ID BiayaKhusus (kewajiban PPDB siswa aktif) yang dibuat/ditautkan saat finalisasi"
+    },
+    "finalized": {
+      "type": "boolean",
+      "default": false
+    },
+    "finalized_at": {
+      "type": "string"
+    },
+    "tahun_ajaran": {
+      "type": "string",
+      "description": "Tahun ajaran tujuan pendaftaran"
+    },
+    "tahun_kas_pendaftaran": {
+      "type": "string",
+      "description": "Tahun ajaran kas saat pendaftaran dicatat"
+    },
+    "spmb_updated_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "reg_number",
+    "nama"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { fetchAllPages } from './uidCore.ts';
+import { muatSemuaPendaftar } from './spmbEntitas.ts';
 
 export const str = (v) => (v === null || v === undefined ? '' : String(v));
 
@@ -16,7 +17,7 @@ export async function tautkanSpmbKeuangan(svc) {
   );
   if (belum.length === 0) return { diperbarui: 0, keuangan_id_dibackfill: 0 };
 
-  const bridges = await fetchAllPages(svc.entities.SiswaSPMB);
+  const bridges = await muatSemuaPendaftar(svc);
   const siswaSemua = await fetchAllPages(svc.entities.Siswa);
   const siswaById = new Map(siswaSemua.map((s) => [s.id, s]));
 
@@ -67,14 +68,11 @@ export async function tautkanSpmbKeuangan(svc) {
       if (patch.siswa_id) updated++;
     }
 
-    // Isi ulang keuangan_id pada riwayat pembayaran SPMB yang masih kosong
+    // Isi ulang keuangan_id pada record SPMBPembayaran yang masih kosong
     if (pid) {
-      const list = Array.isArray(target.pembayaran) ? target.pembayaran : [];
-      const entry = list.find((p) => str(p.payment_id) === pid && !str(p.keuangan_id));
-      if (entry) {
-        entry.keuangan_id = k.id;
-        const totalDibayar = list.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
-        await svc.entities.SiswaSPMB.update(target.id, { pembayaran: list, total_dibayar: totalDibayar });
+      const baris = await svc.entities.SPMBPembayaran.filter({ payment_id: pid, pendaftar_id: target.id });
+      if (baris[0] && !str(baris[0].keuangan_id)) {
+        await svc.entities.SPMBPembayaran.update(baris[0].id, { keuangan_id: k.id });
         backfill++;
       }
     }

@@ -11,6 +11,7 @@ import { Loader2, Save, CalendarClock, Wallet } from 'lucide-react';
 import RupiahInput from '@/components/ui/RupiahInput';
 import { JENIS_PEMBIAYAAN } from '@/lib/spmbDaftar';
 import { fmtRp } from '@/lib/spmbUtils';
+import { perbaruiPendaftar, hitungUlangPembayaran } from '@/lib/spmbRepo';
 
 export default function PembayaranFormDialog({ open, onOpenChange, pendaftar, pendaftarList, gelombangList, tahunAjaran, picName, onSaved }) {
   const { toast } = useToast();
@@ -103,8 +104,11 @@ export default function PembayaranFormDialog({ open, onOpenChange, pendaftar, pe
         spmb_tahun_ajaran: tahunTujuan,
       });
 
-      const list = Array.isArray(target.pembayaran) ? [...target.pembayaran] : [];
-      list.push({
+      await base44.entities.SPMBPembayaran.create({
+        pendaftar_id: target.id,
+        reg_number: target.reg_number || '',
+        uid: target.uid || '',
+        nama: target.nama || '',
         payment_id: paymentId,
         tanggal,
         jenis,
@@ -113,17 +117,15 @@ export default function PembayaranFormDialog({ open, onOpenChange, pendaftar, pe
         keuangan_id: keu.id,
         tahun_ajaran_kas: tahunKas,
         tahun_ajaran_tujuan: tahunTujuan,
+        dicatat_oleh: picName || 'Petugas SPMB',
+        sumber: 'Input Manual',
       });
-      const total = list.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
 
-      const patch = {
-        pembayaran: list,
-        total_dibayar: total,
-        payment_status: total >= (Number(target.biaya_tertagih) || 0) && (Number(target.biaya_tertagih) || 0) > 0 ? 'Lunas' : target.payment_status || '',
-      };
+      const patch = {};
       if (!target.tahun_ajaran) patch.tahun_ajaran = tahunTujuan;
       if (!target.tarif_iuran_id && tarifId) patch.tarif_iuran_id = tarifId;
-      await base44.entities.SiswaSPMB.update(target.id, patch);
+      if (Object.keys(patch).length > 0) await perbaruiPendaftar(target.id, patch);
+      await hitungUlangPembayaran(target.id);
 
       // Pembayaran yang dicatat pada tahun kas berbeda dari tahun tujuan sudah masuk kas
       // tahun tersebut → diakui sebagai "sudah dibayar" pada kewajiban PPDB siswa aktif

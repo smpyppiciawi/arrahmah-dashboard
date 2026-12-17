@@ -1,0 +1,200 @@
+{
+  "name": "SPMBPembayaran",
+  "type": "object",
+  "properties": {
+    "pendaftar_id": {
+      "type": "string",
+      "description": "ID record SPMBPendaftar pemilik pembayaran"
+    },
+    "reg_number": {
+      "type": "string",
+      "description": "Nomor pendaftaran (tampilan & pencarian)"
+    },
+    "uid": {
+      "type": "string",
+      "description": "UID pendaftar (penghubung tetap ke siswa aktif)"
+    },
+    "nama": {
+      "type": "string",
+      "description": "Nama pendaftar (tampilan)"
+    },
+    "payment_id": {
+      "type": "string",
+      "description": "ID unik pembayaran (kunci idempoten anti-dobel, dipakai juga sebagai ref_payment_id pada Keuangan)"
+    },
+    "tanggal": {
+      "type": "string",
+      "format": "date",
+      "description": "Tanggal uang diterima"
+    },
+    "jenis": {
+      "type": "string",
+      "description": "Jenis pembiayaan (Biaya Pendaftaran, Daftar Ulang, Seragam, ...)"
+    },
+    "nominal": {
+      "type": "number",
+      "description": "Nominal pembayaran"
+    },
+    "catatan": {
+      "type": "string"
+    },
+    "keuangan_id": {
+      "type": "string",
+      "description": "ID transaksi Keuangan (buku kas Bendahara) yang tertaut"
+    },
+    "tahun_ajaran_kas": {
+      "type": "string",
+      "description": "Tahun ajaran kas saat uang diterima"
+    },
+    "tahun_ajaran_tujuan": {
+      "type": "string",
+      "description": "Tahun ajaran tujuan pendaftaran yang dibiayai"
+    },
+    "dicatat_oleh": {
+      "type": "string",
+      "description": "Nama pengguna yang mencatat pembayaran"
+    },
+    "sumber": {
+      "type": "string",
+      "enum": [
+        "Input Manual",
+        "Sinkronisasi SPMB"
+      ],
+      "default": "Input Manual",
+      "description": "Asal record pembayaran"
+    }
+  },
+  "required": [
+    "pendaftar_id",
+    "payment_id",
+    "nominal"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        }
+      ]
+    }
+  }
+}

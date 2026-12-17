@@ -1,0 +1,210 @@
+{
+  "name": "SPMBWawancara",
+  "type": "object",
+  "properties": {
+    "pendaftar_id": {
+      "type": "string",
+      "description": "ID record SPMBPendaftar pemilik wawancara"
+    },
+    "reg_number": {
+      "type": "string",
+      "description": "Nomor pendaftaran (tampilan & pencarian)"
+    },
+    "uid": {
+      "type": "string",
+      "description": "UID pendaftar (penghubung tetap ke siswa aktif)"
+    },
+    "nama": {
+      "type": "string",
+      "description": "Nama pendaftar (tampilan)"
+    },
+    "interview_status": {
+      "type": "string",
+      "description": "Status hasil wawancara (belum/selesai/lulus/tidak_lulus)"
+    },
+    "interview_state": {
+      "type": "string",
+      "enum": [
+        "belum",
+        "proses",
+        "selesai"
+      ],
+      "default": "belum",
+      "description": "Status pengerjaan wawancara"
+    },
+    "interview_date": {
+      "type": "string",
+      "description": "Tanggal wawancara"
+    },
+    "interview_officer": {
+      "type": "string",
+      "description": "Petugas penguji wawancara"
+    },
+    "interview_notes": {
+      "type": "string",
+      "description": "Catatan hasil wawancara"
+    },
+    "interview_lock_by_id": {
+      "type": "string",
+      "description": "ID akun pegawai pemegang sesi wawancara"
+    },
+    "interview_lock_nama": {
+      "type": "string",
+      "description": "Nama pewawancara pemegang sesi"
+    },
+    "interview_lock_at": {
+      "type": "string",
+      "description": "Timestamp ISO heartbeat terakhir pemegang sesi"
+    },
+    "interview_finished_at": {
+      "type": "string",
+      "description": "Timestamp ISO saat wawancara dinyatakan selesai"
+    },
+    "interview_answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "no": {
+            "type": "string",
+            "description": "Kode pertanyaan (q1, q2, ...)"
+          },
+          "jawaban": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Jawaban kuesioner wawancara SPMB"
+    },
+    "homevisit_id": {
+      "type": "string",
+      "description": "ID draf HomeVisit hasil data wawancara"
+    }
+  },
+  "required": [
+    "pendaftar_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "guru"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "tu"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "kepsek"
+          }
+        }
+      ]
+    }
+  }
+}

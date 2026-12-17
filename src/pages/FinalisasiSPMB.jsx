@@ -11,13 +11,14 @@ import { useToast } from '@/components/ui/use-toast';
 import { UserCheck, GraduationCap, Loader2, CheckCircle2, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { finalisasiPendaftar, fmtRp } from '@/lib/spmbUtils';
 import { cekKelayakanFinalisasi } from '@/lib/spmbGerbang';
+import { daftarPendaftar, KUNCI_SPMB } from '@/lib/spmbRepo';
 
 function FinalisasiPage() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const { data, isLoading } = useQuery({
-    queryKey: ['SiswaSPMB'],
-    queryFn: () => base44.entities.SiswaSPMB.list('-created_date', 200),
+    queryKey: KUNCI_SPMB,
+    queryFn: () => daftarPendaftar(200),
   });
   const kelasQ = useQuery({ queryKey: ['Kelas'], queryFn: () => base44.entities.Kelas.list() });
   const pengaturanQ = useQuery({ queryKey: ['PengaturanAplikasi'], queryFn: () => base44.entities.PengaturanAplikasi.list() });

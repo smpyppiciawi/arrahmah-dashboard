@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { buatDrafHomeVisit } from '@/lib/spmbUtils';
 import { bolehAksesSpmb } from '@/lib/spmbAkses';
 import { sesiAktif, wawancaraSelesai } from '@/hooks/useWawancaraSession';
+import { daftarPendaftar, KUNCI_SPMB } from '@/lib/spmbRepo';
 
 function WawancaraPage() {
   const qc = useQueryClient();
@@ -22,8 +23,8 @@ function WawancaraPage() {
   const canManage = bolehAksesSpmb(user?.role);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['SiswaSPMB'],
-    queryFn: () => base44.entities.SiswaSPMB.list('-created_date', 200),
+    queryKey: KUNCI_SPMB,
+    queryFn: () => daftarPendaftar(200),
   });
   const pengaturanQ = useQuery({ queryKey: ['PengaturanAplikasi'], queryFn: () => base44.entities.PengaturanAplikasi.list() });
 
@@ -36,8 +37,8 @@ function WawancaraPage() {
 
   // Indikator proses/selesai harus ikut berubah tanpa memuat ulang halaman
   useEffect(() => {
-    const unsub = base44.entities.SiswaSPMB.subscribe(() => {
-      qc.invalidateQueries({ queryKey: ['SiswaSPMB'] });
+    const unsub = base44.entities.SPMBWawancara.subscribe(() => {
+      qc.invalidateQueries({ queryKey: KUNCI_SPMB });
     });
     return () => { if (typeof unsub === 'function') unsub(); };
   }, [qc]);

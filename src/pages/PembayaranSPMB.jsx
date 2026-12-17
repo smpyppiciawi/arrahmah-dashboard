@@ -8,9 +8,11 @@ import GelombangManager from '@/components/spmb/GelombangManager';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
-import { Search, Wallet, CheckCircle2, Circle, Plus, Receipt } from 'lucide-react';
+import { Search, Wallet, CheckCircle2, Circle, Plus, Receipt, Trash2, Loader2 } from 'lucide-react';
 import { fmtRp } from '@/lib/spmbUtils';
 import { bolehAksesSpmb, bolehKelolaPenuhSpmb } from '@/lib/spmbAkses';
+import { daftarPendaftar, KUNCI_SPMB } from '@/lib/spmbRepo';
+import { useToast } from '@/components/ui/use-toast';
 
 const TABS = [
   { id: 'pendaftar', label: 'Pendaftar' },
@@ -20,13 +22,15 @@ const TABS = [
 
 function PembayaranPage() {
   const qc = useQueryClient();
+  const { toast } = useToast();
   const { user } = useAuth();
   const bolehGelombang = bolehKelolaPenuhSpmb(user?.role);
   const canInput = bolehAksesSpmb(user?.role);
+  const canHapus = bolehKelolaPenuhSpmb(user?.role);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['SiswaSPMB'],
-    queryFn: () => base44.entities.SiswaSPMB.list('-created_date', 200),
+    queryKey: KUNCI_SPMB,
+    queryFn: () => daftarPendaftar(200),
   });
   const gelombangQ = useQuery({ queryKey: ['GelombangSPMB'], queryFn: () => base44.entities.GelombangSPMB.list('nama') });
   const pengaturanQ = useQuery({ queryKey: ['PengaturanAplikasi'], queryFn: () => base44.entities.PengaturanAplikasi.list() });
@@ -59,6 +63,31 @@ function PembayaranPage() {
   const tercatat = rows.filter((r) => r.keuangan_id).length;
 
   const bukaInput = (d) => { setTarget(d || null); setFormOpen(true); };
+
+  const [busyHapus, setBusyHapus] = useState('');
+  const hapusPembayaran = async (r) => {
+    const yakin = window.confirm(
+      `Hapus pembayaran ${fmtRp(r.nominal)} tanggal ${r.tanggal} milik ${r.nama}?\n\n` +
+      'Transaksi buku kas yang tertaut ikut dihapus, lalu total & status pembayaran dihitung ulang.'
+    );
+    if (!yakin) return;
+    setBusyHapus(r.payment_id);
+    try {
+      const res = await base44.functions.invoke('hapusPembayaranSpmb', {
+        pendaftar_id: r.pendaftar_id,
+        payment_id: r.payment_id,
+      });
+      if (res?.data?.error) throw new Error(res.data.error);
+      qc.invalidateQueries({ queryKey: KUNCI_SPMB });
+      qc.invalidateQueries({ queryKey: ['Keuangan'] });
+      qc.invalidateQueries({ queryKey: ['keuangan'] });
+      toast({ title: 'Pembayaran dihapus', description: `${r.nama} — ${fmtRp(r.nominal)}` });
+    } catch (e) {
+      toast({ title: 'Gagal menghapus', description: String(e?.message || e), variant: 'destructive' });
+    } finally {
+      setBusyHapus('');
+    }
+  };
 
   const tabs = bolehGelombang ? TABS : TABS.filter((t) => t.id !== 'gelombang');
 
@@ -186,6 +215,7 @@ function PembayaranPage() {
                     <th className="px-4 py-3 font-semibold">Tahun Kas</th>
                     <th className="px-4 py-3 font-semibold">TA Tujuan</th>
                     <th className="px-4 py-3 font-semibold">Buku Kas</th>
+                    {canHapus && <th className="px-4 py-3 font-semibold text-right">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -209,6 +239,22 @@ function PembayaranPage() {
                           </span>
                         )}
                       </td>
+                      {canHapus && (
+                        <td className="px-4 py-2.5 text-right">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-8 text-rose-500 hover:text-rose-600 hover:bg-rose-50"
+                            disabled={busyHapus === r.payment_id}
+                            onClick={() => hapusPembayaran(r)}
+                            title="Hapus pembayaran"
+                          >
+                            {busyHapus === r.payment_id
+                              ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              : <Trash2 className="w-3.5 h-3.5" />}
+                          </Button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

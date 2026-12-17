@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { answersToMap, mapToAnswers, seedJawaban } from '@/lib/spmbWawancara';
+import { ambilPendaftar, perbaruiPendaftar } from '@/lib/spmbRepo';
 
 // Sesi wawancara realtime: klaim sesi, heartbeat, simpan otomatis, dan penyelesaian.
 const HEARTBEAT_MS = 25000;
@@ -45,14 +46,14 @@ export default function useWawancaraSession({ id, user, pewawancara }) {
     if (!id || !user?.id || modeRef.current !== 'edit') return false;
     if (!diam) setMenyimpan(true);
     try {
-      const rec = await base44.entities.SiswaSPMB.get(id);
+      const rec = await ambilPendaftar(id);
       if (rec.interview_state === 'selesai') { gantiMode('selesai'); return false; }
       if (rec.interview_lock_by_id && rec.interview_lock_by_id !== user.id && sesiAktif(rec)) {
         setHolder(rec.interview_lock_nama || 'Pewawancara lain');
         gantiMode('locked');
         return false;
       }
-      await base44.entities.SiswaSPMB.update(id, {
+      await perbaruiPendaftar(id, {
         interview_answers: mapToAnswers(answersRef.current),
         interview_date: tanggalRef.current || hariIni(),
         interview_officer: pewawancara || user.full_name || '',
@@ -75,7 +76,7 @@ export default function useWawancaraSession({ id, user, pewawancara }) {
     (async () => {
       setLoading(true);
       let rec = null;
-      try { rec = await base44.entities.SiswaSPMB.get(id); } catch { rec = null; }
+      try { rec = await ambilPendaftar(id); } catch { rec = null; }
       if (!aktif) return;
       if (!rec) { gantiMode('notfound'); setLoading(false); return; }
 
@@ -97,7 +98,7 @@ export default function useWawancaraSession({ id, user, pewawancara }) {
       }
 
       const now = new Date().toISOString();
-      await base44.entities.SiswaSPMB.update(id, {
+      await perbaruiPendaftar(id, {
         interview_state: 'proses',
         interview_lock_by_id: user.id,
         interview_lock_nama: pewawancara || user.full_name || '',
@@ -105,7 +106,7 @@ export default function useWawancaraSession({ id, user, pewawancara }) {
       });
 
       // Pastikan klaim tidak kalah balapan dengan pewawancara lain
-      const cek = await base44.entities.SiswaSPMB.get(id);
+      const cek = await ambilPendaftar(id);
       if (!aktif) return;
       if (cek.interview_lock_by_id && cek.interview_lock_by_id !== user.id) {
         setHolder(cek.interview_lock_nama || 'Pewawancara lain');
@@ -129,9 +130,9 @@ export default function useWawancaraSession({ id, user, pewawancara }) {
   // Realtime: hentikan pengisian bila sesi diambil alih pewawancara lain
   useEffect(() => {
     if (!id) return;
-    const unsub = base44.entities.SiswaSPMB.subscribe((event) => {
+    const unsub = base44.entities.SPMBWawancara.subscribe((event) => {
       const rec = event?.data;
-      if (!rec || rec.id !== id) return;
+      if (!rec || rec.pendaftar_id !== id) return;
       if (modeRef.current !== 'edit') return;
       if (rec.interview_lock_by_id && rec.interview_lock_by_id !== user?.id && sesiAktif(rec)) {
         setHolder(rec.interview_lock_nama || 'Pewawancara lain');
@@ -168,7 +169,7 @@ export default function useWawancaraSession({ id, user, pewawancara }) {
     clearTimeout(debounceRef.current);
     setMenyimpan(true);
     try {
-      await base44.entities.SiswaSPMB.update(id, {
+      await perbaruiPendaftar(id, {
         interview_answers: mapToAnswers(answersRef.current),
         interview_date: tanggalRef.current || hariIni(),
         interview_officer: pewawancara || user?.full_name || '',
@@ -188,13 +189,13 @@ export default function useWawancaraSession({ id, user, pewawancara }) {
   }, [id, pewawancara, user?.full_name, gantiMode]);
 
   const bukaUlang = useCallback(async () => {
-    const rec = await base44.entities.SiswaSPMB.get(id);
+    const rec = await ambilPendaftar(id);
     if (rec.interview_lock_by_id && rec.interview_lock_by_id !== user?.id && sesiAktif(rec)) {
       setHolder(rec.interview_lock_nama || 'Pewawancara lain');
       gantiMode('locked');
       return;
     }
-    await base44.entities.SiswaSPMB.update(id, {
+    await perbaruiPendaftar(id, {
       interview_state: 'proses',
       interview_lock_by_id: user?.id || '',
       interview_lock_nama: pewawancara || user?.full_name || '',

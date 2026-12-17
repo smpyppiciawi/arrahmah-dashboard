@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { str } from '../../shared/rekonsiliasiCore.ts';
 import { snapIdentitas } from '../../shared/riwayatIdentitas.ts';
 import { bacaGerbangFinalisasi, cekKelayakanFinalisasi, pastikanTagihanSpmb, statusTagihanSpmb } from '../../shared/spmbIntegrasi.ts';
+import { muatPendaftar } from '../../shared/spmbEntitas.ts';
 
 const ROLES = ['admin', 'tu', 'kepsek', 'bendahara'];
 const asArray = (res) => (Array.isArray(res) ? res : (res?.items || []));
@@ -27,9 +28,7 @@ export default async function (req) {
 
     const svc = base44.asServiceRole;
 
-    const pendaftar = await svc.entities.SiswaSPMB
-      .get(pendaftarId)
-      .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+    const pendaftar = await muatPendaftar(svc, pendaftarId);
     if (!pendaftar) return Response.json({ error: 'Pendaftar tidak ditemukan.' }, { status: 404 });
 
     // --- Gerbang tahun ajaran (divalidasi di server, bukan hanya di layar) ---
@@ -59,7 +58,7 @@ export default async function (req) {
       if (siswaAda) {
         const { tagihan, alasan } = await pastikanTagihanSpmb(svc, pendaftar, siswaAda, taTujuan);
         if (tagihan && !str(pendaftar.tagihan_biaya_khusus_id)) {
-          await svc.entities.SiswaSPMB.update(pendaftar.id, { tagihan_biaya_khusus_id: tagihan.id });
+          await svc.entities.SPMBPendaftar.update(pendaftar.id, { tagihan_biaya_khusus_id: tagihan.id });
         }
         return Response.json({
           success: true,
@@ -156,7 +155,7 @@ export default async function (req) {
     // --- Kewajiban (tagihan) PPDB siswa aktif dari snapshot tarif ---
     const { tagihan, alasan } = await pastikanTagihanSpmb(svc, { ...pendaftar, uid }, siswa, taTujuan);
 
-    await svc.entities.SiswaSPMB.update(pendaftar.id, {
+    await svc.entities.SPMBPendaftar.update(pendaftar.id, {
       uid,
       siswa_id: siswa.id,
       tagihan_biaya_khusus_id: tagihan ? tagihan.id : '',

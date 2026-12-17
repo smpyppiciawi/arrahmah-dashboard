@@ -12,6 +12,7 @@ import { SectionCard, Field } from './formBits';
 import WilayahFields from './WilayahFields';
 import OrangTuaTabs from './OrangTuaTabs';
 import RiwayatPendidikanFields from './RiwayatPendidikanFields';
+import { buatPendaftar, perbaruiPendaftar } from '@/lib/spmbRepo';
 
 const STATUS = [
   { v: 'pending', l: 'Pending' },
@@ -119,17 +120,16 @@ export default function PendaftarForm({ initial, gelombangList, pendaftarList = 
         if (!patch.uid) {
           patch.uid = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `spmb-${Date.now()}`;
         }
-        await base44.entities.SiswaSPMB.update(initial.id, patch);
+        await perbaruiPendaftar(initial.id, patch);
         toast({ title: 'Pendaftar diperbarui', description: form.nama });
       } else {
-        await base44.entities.SiswaSPMB.create({
+        await buatPendaftar({
           ...payload,
           reg_number: nomorPendaftaranBerikutnya(pendaftarList),
           uid: form.uid || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `spmb-${Date.now()}`),
           tahun_ajaran: form.tahun_ajaran || tahunAjaran || '',
           tahun_kas_pendaftaran: form.tahun_kas_pendaftaran || tahunAjaran || '',
           total_dibayar: 0,
-          pembayaran: [],
         });
         toast({ title: 'Pendaftar baru disimpan', description: form.nama });
       }

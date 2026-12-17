@@ -6,7 +6,7 @@ const DEFAULT_ENTITIES = [
   'Siswa', 'Guru', 'Kelas', 'Keuangan', 'BiayaKhusus', 'IuranMuka', 'TarifIuran', 'TipeTransaksi',
   'Nilai', 'Absensi', 'AbsensiPegawai', 'IzinSiswa', 'IzinPegawai', 'PelanggaranImprovement', 'Improvement',
   'HapalanSiswa', 'PeriodikSiswa', 'HomeVisit', 'BukuTamu', 'DataLulusan', 'SiswaMasuk', 'SiswaKeluar',
-  'SiswaSPMB', 'ArsipKeuangan', 'ArsipNilai', 'HistoryStatusSiswa', 'LogTahunAjaran', 'Mapel', 'Golongan',
+  'SiswaSPMB', 'SPMBPendaftar', 'SPMBWawancara', 'SPMBPembayaran', 'ArsipKeuangan', 'ArsipNilai', 'HistoryStatusSiswa', 'LogTahunAjaran', 'Mapel', 'Golongan',
   'SumberDana', 'Donatur', 'UKS', 'Menstruasi', 'Prestasi', 'Pengumuman', 'ProfilSekolah',
 ];
 

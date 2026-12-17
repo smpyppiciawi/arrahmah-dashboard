@@ -18,7 +18,7 @@ const RELASI = [
   { modul: 'Izin', entity: 'IzinSiswa', field: 'siswa_id', tipe: 'Siswa' },
   { modul: 'Home Visit', entity: 'HomeVisit', field: 'siswa_id', tipe: 'Siswa' },
   { modul: 'Iuran Muka', entity: 'IuranMuka', field: 'siswa_id', tipe: 'Siswa' },
-  { modul: 'SPMB Final', entity: 'SiswaSPMB', field: 'siswa_id', tipe: 'Siswa' },
+  { modul: 'SPMB Final', entity: 'SPMBPendaftar', field: 'siswa_id', tipe: 'Siswa' },
   { modul: 'Keuangan Pegawai', entity: 'Keuangan', field: 'guru_id', tipe: 'Guru' },
   { modul: 'Absensi Pegawai', entity: 'AbsensiPegawai', field: 'guru_id', tipe: 'Guru' },
   { modul: 'Wali Kelas', entity: 'Kelas', field: 'wali_kelas_id', tipe: 'Guru' },
