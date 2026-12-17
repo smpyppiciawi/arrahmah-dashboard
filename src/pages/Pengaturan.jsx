@@ -30,6 +30,7 @@ import RentangSemesterFields from '@/components/pengaturan/RentangSemesterFields
 import ModeNilaiSiswaCard from '@/components/pengaturan/ModeNilaiSiswaCard';
 import PemulihanLabelCard from '@/components/pengaturan/PemulihanLabelCard';
 import SinkronLabelTingkatCard from '@/components/pengaturan/SinkronLabelTingkatCard';
+import MigrasiDatabaseSpmbCard from '@/components/pengaturan/MigrasiDatabaseSpmbCard';
 import PengaturanSection from '@/components/pengaturan/PengaturanSection';
 
 export default function Pengaturan() {
@@ -312,6 +313,9 @@ export default function Pengaturan() {
             accent="text-amber-500"
           >
           <BackfillAlfaCard pengaturan={pengaturan} />
+
+          {/* Penetapan satu database SPMB aktif (migrasi & pembersihan database lama) — hanya Admin */}
+          {currentUser?.role === 'admin' && <MigrasiDatabaseSpmbCard />}
 
           {/* Pemulihan label Nilai Harian per rombel — hanya Admin */}
           {currentUser?.role === 'admin' && <PemulihanLabelCard />}

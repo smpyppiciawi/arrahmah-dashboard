@@ -1,0 +1,143 @@
+{
+  "name": "LogMigrasiSpmb",
+  "type": "object",
+  "properties": {
+    "dijalankan_at": {
+      "type": "string",
+      "description": "Timestamp ISO saat audit/migrasi/penghapusan dijalankan"
+    },
+    "dijalankan_oleh": {
+      "type": "string",
+      "description": "Nama admin yang menjalankan proses"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "migrasi",
+        "hapus"
+      ],
+      "enumColors": [
+        "blue",
+        "red"
+      ],
+      "description": "Jenis tindakan yang dicatat"
+    },
+    "total_lama": {
+      "type": "number",
+      "description": "Jumlah record SiswaSPMB saat proses dijalankan"
+    },
+    "total_aktif": {
+      "type": "number",
+      "description": "Jumlah record SPMBPendaftar saat proses dijalankan"
+    },
+    "cocok": {
+      "type": "number",
+      "description": "Jumlah record lama yang memiliki pasangan pada database aktif"
+    },
+    "konflik": {
+      "type": "number",
+      "description": "Jumlah jenis temuan yang perlu diperiksa"
+    },
+    "field_diisi": {
+      "type": "number",
+      "description": "Jumlah field kosong pada database aktif yang dilengkapi dari data lama"
+    },
+    "wawancara_dibuat": {
+      "type": "number",
+      "description": "Jumlah record wawancara yang dipindahkan"
+    },
+    "pembayaran_dibuat": {
+      "type": "number",
+      "description": "Jumlah record pembayaran yang dipindahkan"
+    },
+    "dihapus": {
+      "type": "number",
+      "description": "Jumlah record database lama yang dihapus"
+    },
+    "lulus": {
+      "type": "boolean",
+      "default": false,
+      "description": "True = audit lulus sehingga penghapusan boleh dilakukan"
+    },
+    "ringkasan": {
+      "type": "array",
+      "description": "Hasil audit per record: pasangan, field yang dilengkapi, dan status relasi",
+      "items": {
+        "type": "object",
+        "properties": {
+          "legacy_id": {
+            "type": "string"
+          },
+          "pendaftar_id": {
+            "type": "string"
+          },
+          "reg_number": {
+            "type": "string"
+          },
+          "nama": {
+            "type": "string"
+          },
+          "aksi": {
+            "type": "string"
+          },
+          "wawancara": {
+            "type": "string"
+          },
+          "pembayaran_baru": {
+            "type": "number"
+          },
+          "field_diisi": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "catatan_konflik": {
+      "type": "array",
+      "description": "Temuan perbedaan yang disimpan sebagai jejak audit",
+      "items": {
+        "type": "object",
+        "properties": {
+          "jenis": {
+            "type": "string"
+          },
+          "jumlah": {
+            "type": "number"
+          },
+          "contoh": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "dijalankan_at",
+    "mode"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

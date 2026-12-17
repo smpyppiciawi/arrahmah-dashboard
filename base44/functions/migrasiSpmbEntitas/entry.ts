@@ -1,11 +1,11 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { pecahPatch, hitungUlangPembayaran, str } from '../../shared/spmbEntitas.ts';
+import { siapkanMigrasi, terapkanMigrasi } from '../../shared/migrasiSpmb.ts';
+import { str } from '../../shared/spmbEntitas.ts';
 
-const asArray = (res) => (Array.isArray(res) ? res : (res?.items || []));
-
-// Migrasi data SPMB lama (SiswaSPMB) ke entitas terpisah:
-// SPMBPendaftar (biodata), SPMBWawancara (hasil wawancara), SPMBPembayaran (pembayaran).
-// Idempoten: aman dijalankan berulang tanpa membuat duplikat.
+// Menetapkan SPMBPendaftar + SPMBWawancara + SPMBPembayaran sebagai SATU database aktif.
+// mode = 'audit'   → laporan saja (tidak menulis apa pun)
+// mode = 'migrasi' → lengkapi field kosong dari database lama, catat wawancara & pembayaran
+// mode = 'hapus'   → hapus record SiswaSPMB, hanya bila audit lulus
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -14,129 +14,89 @@ export default async function (req) {
     if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));
-    const dryRun = body?.dry_run === true;
-
+    const mode = str(body?.mode) || 'audit';
     const svc = base44.asServiceRole;
 
-    const lama = asArray(await svc.entities.SiswaSPMB.list('-created_date', 2000));
-    if (lama.length === 0) {
-      return Response.json({ ok: true, pesan: 'Tidak ada data SPMB lama untuk dimigrasikan.', total_lama: 0 });
+    if (mode === 'audit') {
+      const { laporan } = await siapkanMigrasi(svc);
+      return Response.json({ ok: true, mode, ...laporan });
     }
 
-    const pendaftarAda = asArray(await svc.entities.SPMBPendaftar.list('-created_date', 2000));
-    const byReg = new Map();
-    for (const p of pendaftarAda) if (str(p.reg_number)) byReg.set(str(p.reg_number), p);
+    if (mode === 'migrasi') {
+      const { rencana } = await siapkanMigrasi(svc);
+      const hasil = await terapkanMigrasi(svc, rencana);
+      const { laporan } = await siapkanMigrasi(svc);
 
-    const wawancaraAda = asArray(await svc.entities.SPMBWawancara.list('-created_date', 2000));
-    const wByReg = new Map();
-    for (const w of wawancaraAda) if (str(w.reg_number)) wByReg.set(str(w.reg_number), w);
-
-    const bayarAda = asArray(await svc.entities.SPMBPembayaran.list('-created_date', 5000));
-    const pidAda = new Set(bayarAda.map((b) => str(b.payment_id)).filter(Boolean));
-
-    const laporan = {
-      total_lama: lama.length,
-      pendaftar_dibuat: 0,
-      pendaftar_dilewati: 0,
-      wawancara_dibuat: 0,
-      pembayaran_dibuat: 0,
-      pembayaran_dilewati: 0,
-      total_nilai_lama: 0,
-      total_nilai_baru: 0,
-      errors: [],
-    };
-
-    for (const l of lama) {
-      const reg = str(l.reg_number);
-      if (!reg) continue;
-
-      const totalLama = (Array.isArray(l.pembayaran) ? l.pembayaran : [])
-        .reduce((a, p) => a + (Number(p.nominal) || 0), 0);
-      laporan.total_nilai_lama += totalLama;
-
-      const bersih = { ...l };
-      delete bersih.id;
-      delete bersih.created_date;
-      delete bersih.updated_date;
-      delete bersih.created_by_id;
-      const { pendaftar, wawancara } = pecahPatch(bersih);
-
-      let induk = byReg.get(reg) || null;
-      if (!induk) {
-        if (!dryRun) {
-          induk = await svc.entities.SPMBPendaftar.create(pendaftar);
-          byReg.set(reg, induk);
-        }
-        laporan.pendaftar_dibuat++;
-      } else {
-        laporan.pendaftar_dilewati++;
-      }
-
-      const adaIsiWawancara = Object.entries(wawancara).some(([k, v]) => {
-        if (k === 'interview_answers') return Array.isArray(v) && v.length > 0;
-        return str(v) !== '';
+      await svc.entities.LogMigrasiSpmb.create({
+        dijalankan_at: new Date().toISOString(),
+        dijalankan_oleh: str(user.full_name) || str(user.email),
+        mode: 'migrasi',
+        total_lama: laporan.total_lama,
+        total_aktif: laporan.total_aktif,
+        cocok: laporan.cocok,
+        konflik: laporan.konflik.length,
+        field_diisi: hasil.field_diisi,
+        wawancara_dibuat: hasil.wawancara_dibuat,
+        pembayaran_dibuat: hasil.pembayaran_dibuat,
+        dihapus: 0,
+        lulus: laporan.siap_hapus,
+        ringkasan: laporan.rincian,
+        catatan_konflik: laporan.konflik,
       });
 
-      if (adaIsiWawancara && !wByReg.has(reg) && !dryRun && induk) {
-        await svc.entities.SPMBWawancara.create({
-          ...wawancara,
-          pendaftar_id: induk.id,
-          reg_number: reg,
-          uid: str(induk.uid),
-          nama: str(induk.nama),
-        });
-        laporan.wawancara_dibuat++;
-      }
-
-      const bayar = Array.isArray(l.pembayaran) ? l.pembayaran : [];
-      for (const b of bayar) {
-        const pid = str(b.payment_id);
-        if (!pid || pidAda.has(pid)) {
-          laporan.pembayaran_dilewati++;
-          continue;
-        }
-        if (!dryRun && induk) {
-          await svc.entities.SPMBPembayaran.create({
-            pendaftar_id: induk.id,
-            reg_number: reg,
-            uid: str(induk.uid),
-            nama: str(induk.nama),
-            payment_id: pid,
-            tanggal: str(b.tanggal),
-            jenis: str(b.jenis) || 'Biaya Pendaftaran',
-            nominal: Number(b.nominal) || 0,
-            catatan: str(b.catatan),
-            keuangan_id: str(b.keuangan_id),
-            tahun_ajaran_kas: str(b.tahun_ajaran_kas),
-            tahun_ajaran_tujuan: str(b.tahun_ajaran_tujuan) || str(l.tahun_ajaran),
-            dicatat_oleh: 'Migrasi SPMB',
-            sumber: 'Input Manual',
-          });
-          pidAda.add(pid);
-        }
-        laporan.pembayaran_dibuat++;
-      }
-
-      if (!dryRun && induk && bayar.length > 0) {
-        await hitungUlangPembayaran(svc, induk.id);
-      }
+      return Response.json({ ok: true, mode, hasil, ...laporan });
     }
 
-    // Verifikasi: jumlah record & total nilai harus cocok
-    const pendaftarBaru = asArray(await svc.entities.SPMBPendaftar.list('-created_date', 2000));
-    const bayarBaru = asArray(await svc.entities.SPMBPembayaran.list('-created_date', 5000));
-    laporan.total_nilai_baru = bayarBaru.reduce((a, b) => a + (Number(b.nominal) || 0), 0);
+    if (mode === 'hapus') {
+      const { laporan, rencana } = await siapkanMigrasi(svc);
+      if (!laporan.siap_hapus) {
+        return Response.json({
+          ok: false,
+          mode,
+          error: 'Audit belum lulus — record database lama belum dihapus.',
+          ...laporan,
+        });
+      }
 
-    return Response.json({
-      ok: true,
-      dry_run: dryRun,
-      ...laporan,
-      verifikasi: {
-        pendaftar_lama: lama.length,
-        pendaftar_baru: pendaftarBaru.length,
-        nilai_cocok: laporan.total_nilai_lama === laporan.total_nilai_baru,
-      },
-    });
+      const ids = rencana.map((p) => str(p.legacy.id)).filter(Boolean);
+      let dihapus = 0;
+      if (ids.length > 0) {
+        await svc.entities.SiswaSPMB.deleteMany({ id: { $in: ids } });
+        dihapus = ids.length;
+      }
+
+      const sesudah = await siapkanMigrasi(svc);
+
+      await svc.entities.LogMigrasiSpmb.create({
+        dijalankan_at: new Date().toISOString(),
+        dijalankan_oleh: str(user.full_name) || str(user.email),
+        mode: 'hapus',
+        total_lama: laporan.total_lama,
+        total_aktif: laporan.total_aktif,
+        cocok: laporan.cocok,
+        konflik: laporan.konflik.length,
+        field_diisi: laporan.field_diisi,
+        wawancara_dibuat: laporan.wawancara_dibuat,
+        pembayaran_dibuat: laporan.pembayaran_dibuat,
+        dihapus,
+        lulus: true,
+        ringkasan: laporan.rincian,
+        catatan_konflik: laporan.konflik,
+      });
+
+      return Response.json({
+        ok: true,
+        mode,
+        dihapus,
+        sesudah: {
+          total_lama: sesudah.laporan.total_lama,
+          total_aktif: sesudah.laporan.total_aktif,
+          sudah_bersih: sesudah.laporan.sudah_bersih,
+        },
+      });
+    }
+
+    return Response.json({ error: 'mode tidak dikenal' }, { status: 400 });
   } catch (error) {
     return Response.json({ error: error.message || String(error) }, { status: 500 });
   }
