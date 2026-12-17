@@ -203,6 +203,11 @@
           "user_condition": {
             "role": "kepsek"
           }
+        },
+        {
+          "user_condition": {
+            "role": "bendahara"
+          }
         }
       ]
     }
