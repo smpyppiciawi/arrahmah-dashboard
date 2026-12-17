@@ -113,7 +113,12 @@ export default function PendaftarForm({ initial, gelombangList, pendaftarList = 
     setErrors({});
     setBusy(true);
     try {
-      const payload = { ...form };
+      // Biaya tertagih selalu mengikuti gelombang yang dipilih
+      const gel = (gelombangList || []).find((g) => g.id === form.gelombang_id);
+      const payload = {
+        ...form,
+        biaya_tertagih: gel ? (Number(gel.biaya) || 0) : (Number(form.biaya_tertagih) || 0),
+      };
       delete payload.id; delete payload.created_date; delete payload.updated_date; delete payload.created_by_id;
       if (initial?.id) {
         const patch = { ...payload };

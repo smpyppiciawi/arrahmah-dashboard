@@ -136,7 +136,19 @@ export default function KelolaDataKeuangan() {
 
   const updateTarifMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.TarifIuran.update(id, { ...data, nominal: Number(data.nominal), spp_juli_threshold: Number(data.spp_juli_threshold || 0) }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['tarif-iuran'] }); resetForm(); },
+    onSuccess: (_res, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['tarif-iuran'] });
+      resetForm();
+      // Tarif PPDB adalah acuan biaya SPMB: gelombang dan pendaftar ikut menyesuaikan
+      if (String(vars?.data?.jenis_iuran || '').startsWith('PPDB')) {
+        base44.functions.invoke('sinkronTarifSpmb', {})
+          .then(() => {
+            queryClient.invalidateQueries({ queryKey: ['GelombangSPMB'] });
+            queryClient.invalidateQueries({ queryKey: ['SiswaSPMB'] });
+          })
+          .catch(() => {});
+      }
+    },
   });
 
   const deleteTarifMutation = useMutation({

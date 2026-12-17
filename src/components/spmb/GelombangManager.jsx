@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/ui/alert-dialog-confirm';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, Pencil, Trash2, Loader2, Save } from 'lucide-react';
+import { Plus, Pencil, Trash2, Loader2, Save, RefreshCw } from 'lucide-react';
 import { fmtRp } from '@/lib/spmbUtils';
 
 const empty = () => ({ nama: '', tanggal_mulai: '', tanggal_selesai: '', biaya: '', keterangan: '', status: 'Aktif', tahun_ajaran: '', tarif_iuran_id: '' });
@@ -42,7 +42,13 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
 
   const buka = (g) => {
     setEdit(g || null);
-    setForm(g ? { ...empty(), ...g, biaya: String(g.biaya ?? '') } : empty());
+    if (g) {
+      // Tampilkan nominal tarif terkini agar tidak menyimpan angka lama
+      const t = tarifList.find((x) => x.id === g.tarif_iuran_id);
+      setForm({ ...empty(), ...g, biaya: String(t?.nominal ?? g.biaya ?? '') });
+    } else {
+      setForm(empty());
+    }
     setOpen(true);
   };
 
@@ -51,16 +57,56 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
     if (!form.tarif_iuran_id) { toast({ title: 'Pilih Tarif Iuran terlebih dahulu', description: 'Biaya dan tahun pelajaran mengikuti tarif dari Bendahara.', variant: 'destructive' }); return; }
     setBusy(true);
     try {
-      const payload = { ...form, biaya: Number(form.biaya) || 0, tahun_ajaran: String(form.tahun_ajaran || '').trim() || tahunAjaran || '' };
-      if (edit?.id) await base44.entities.GelombangSPMB.update(edit.id, payload);
-      else await base44.entities.GelombangSPMB.create(payload);
-      toast({ title: 'Gelombang disimpan', description: form.nama });
+      // Nominal gelombang selalu mengikuti Tarif Iuran yang ditetapkan Bendahara
+      const tarif = tarifList.find((t) => t.id === form.tarif_iuran_id);
+      const payload = {
+        ...form,
+        biaya: Number(tarif?.nominal ?? form.biaya) || 0,
+        tahun_ajaran: String(tarif?.tahun_ajaran || form.tahun_ajaran || '').trim() || tahunAjaran || '',
+      };
+      const tersimpan = edit?.id
+        ? await base44.entities.GelombangSPMB.update(edit.id, payload)
+        : await base44.entities.GelombangSPMB.create(payload);
+
+      // Biaya seluruh pendaftar gelombang ini ikut disesuaikan
+      const hasil = await base44.functions
+        .invoke('sinkronTarifSpmb', { gelombang_id: tersimpan?.id || edit?.id })
+        .then((r) => r?.data)
+        .catch(() => null);
+
+      toast({
+        title: 'Gelombang disimpan',
+        description: hasil
+          ? (Number(hasil.pendaftar_diperbarui) > 0
+            ? `${form.nama} — ${hasil.pendaftar_diperbarui} biaya pendaftar disesuaikan.`
+            : `${form.nama} — biaya pendaftar sudah sesuai.`)
+          : form.nama,
+      });
       setOpen(false);
       onChanged?.();
     } catch (e) {
       toast({ title: 'Gagal menyimpan', description: String(e?.message || e), variant: 'destructive' });
     } finally {
       setBusy(false);
+    }
+  };
+
+  // Perbaiki biaya seluruh pendaftar yang sudah ada (idempoten)
+  const [busySinkron, setBusySinkron] = useState(false);
+  const sinkronSemua = async () => {
+    setBusySinkron(true);
+    try {
+      const res = await base44.functions.invoke('sinkronTarifSpmb', {});
+      const h = res?.data || {};
+      toast({
+        title: 'Biaya pendaftar disinkronkan',
+        description: `${h.gelombang_diperbarui || 0} gelombang dan ${h.pendaftar_diperbarui || 0} pendaftar diperbarui mengikuti Tarif Iuran.`,
+      });
+      onChanged?.();
+    } catch (e) {
+      toast({ title: 'Gagal sinkronisasi', description: String(e?.message || e), variant: 'destructive' });
+    } finally {
+      setBusySinkron(false);
     }
   };
 
@@ -81,9 +127,14 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900">Gelombang Pendaftaran</h2>
-          <p className="text-sm text-slate-500">Atur jangka tanggal dan biaya tiap gelombang.</p>
+          <p className="text-sm text-slate-500">Biaya tiap gelombang mengikuti Tarif Iuran PPDB yang ditetapkan Bendahara.</p>
         </div>
-        <Button onClick={() => buka(null)} className="gap-2"><Plus className="w-4 h-4" /> Tambah Gelombang</Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={sinkronSemua} disabled={busySinkron} className="gap-2 bg-white">
+            <RefreshCw className={`w-4 h-4 ${busySinkron ? 'animate-spin' : ''}`} /> Sinkronkan Biaya
+          </Button>
+          <Button onClick={() => buka(null)} className="gap-2"><Plus className="w-4 h-4" /> Tambah Gelombang</Button>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">

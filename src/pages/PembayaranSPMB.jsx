@@ -149,7 +149,11 @@ function PembayaranPage() {
         <GelombangManager
           gelombangList={gelombangList}
           tahunAjaran={taAktif}
-          onChanged={() => qc.invalidateQueries({ queryKey: ['GelombangSPMB'] })}
+          onChanged={() => {
+            qc.invalidateQueries({ queryKey: ['GelombangSPMB'] });
+            // biaya pendaftar ikut berubah saat tarif gelombang disimpan/disinkronkan
+            qc.invalidateQueries({ queryKey: KUNCI_SPMB });
+          }}
         />
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
