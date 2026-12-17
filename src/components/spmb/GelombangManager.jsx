@@ -217,7 +217,7 @@ export default function GelombangManager({ gelombangList, tahunAjaran, onChanged
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg max-h-[92vh] overflow-y-auto">
+        <DialogContent className="max-w-xl max-h-[92vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{edit ? 'Ubah Gelombang' : 'Tambah Gelombang'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
