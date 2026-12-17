@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import SpmbGuard from '@/components/spmb/SpmbGuard';
 import StatusBadge from '@/components/spmb/StatusBadge';
-import PembayaranFormDialog from '@/components/spmb/PembayaranFormDialog';
+import PembayaranSpmbDialog from '@/components/spmb/PembayaranSpmbDialog';
 import GelombangManager from '@/components/spmb/GelombangManager';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -38,7 +38,7 @@ function PembayaranPage() {
   const [tab, setTab] = useState('pendaftar');
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
-  const [target, setTarget] = useState(null);
+  const [targetId, setTargetId] = useState(null);
 
   const list = data || [];
   const gelombangList = gelombangQ.data || [];
@@ -62,7 +62,9 @@ function PembayaranPage() {
   const total = rows.reduce((a, r) => a + (Number(r.nominal) || 0), 0);
   const tercatat = rows.filter((r) => r.keuangan_id).length;
 
-  const bukaInput = (d) => { setTarget(d || null); setFormOpen(true); };
+  const bukaInput = (d) => { setTargetId(d?.id || null); setFormOpen(true); };
+  // Pendaftar diambil dari data terbaru agar ringkasan & riwayat selalu ikut tersegarkan
+  const target = targetId ? list.find((p) => p.id === targetId) || null : null;
 
   const [busyHapus, setBusyHapus] = useState('');
   const hapusPembayaran = async (r) => {
@@ -210,7 +212,7 @@ function PembayaranPage() {
                     <th className="px-4 py-3 font-semibold">Tanggal</th>
                     <th className="px-4 py-3 font-semibold">No. Pendaftaran</th>
                     <th className="px-4 py-3 font-semibold">Nama</th>
-                    <th className="px-4 py-3 font-semibold">Jenis</th>
+                    <th className="px-4 py-3 font-semibold">Catatan</th>
                     <th className="px-4 py-3 font-semibold text-right">Nominal</th>
                     <th className="px-4 py-3 font-semibold">Tahun Kas</th>
                     <th className="px-4 py-3 font-semibold">TA Tujuan</th>
@@ -224,7 +226,7 @@ function PembayaranPage() {
                       <td className="px-4 py-2.5 text-slate-600">{r.tanggal}</td>
                       <td className="px-4 py-2.5 font-mono text-xs text-slate-600">{r.reg_number}</td>
                       <td className="px-4 py-2.5 font-medium text-slate-800">{r.nama}</td>
-                      <td className="px-4 py-2.5 text-slate-600">{r.jenis || r.catatan || '-'}</td>
+                      <td className="px-4 py-2.5 text-slate-600">{r.catatan || '-'}</td>
                       <td className="px-4 py-2.5 text-right font-semibold text-slate-800">{fmtRp(r.nominal)}</td>
                       <td className="px-4 py-2.5 text-slate-600">{r.tahun_ajaran_kas || '-'}</td>
                       <td className="px-4 py-2.5 text-slate-600">{r.tahun_ajaran_tujuan || '-'}</td>
@@ -268,17 +270,18 @@ function PembayaranPage() {
         Setiap pembayaran dibuatkan satu transaksi Pemasukan (berlabel "SPMB" + nomor pendaftaran). Tahun kas mengikuti tahun ajaran aktif saat uang diterima, TA tujuan mengikuti tahun ajaran pendaftar — keduanya dipisah pada laporan Bendahara.
       </p>
 
-      <PembayaranFormDialog
+      <PembayaranSpmbDialog
         open={formOpen}
         onOpenChange={setFormOpen}
         pendaftar={target}
         pendaftarList={list}
         gelombangList={gelombangList}
-        tahunAjaran={taAktif}
-        picName={user?.full_name}
-        onSaved={() => {
-          qc.invalidateQueries({ queryKey: ['SiswaSPMB'] });
+        canInput={canInput}
+        canHapus={canHapus}
+        onChanged={() => {
+          qc.invalidateQueries({ queryKey: KUNCI_SPMB });
           qc.invalidateQueries({ queryKey: ['Keuangan'] });
+          qc.invalidateQueries({ queryKey: ['keuangan'] });
         }}
       />
     </div>

@@ -153,7 +153,21 @@ export default function Transaksi() {
   const totalPengeluaran = keuanganList.filter(k => k.jenis === 'Pengeluaran').reduce((s, k) => s + (k.jumlah || 0), 0);
   const saldo = totalPemasukan - totalPengeluaran;
 
+  // Transaksi pembayaran SPMB hanya boleh diubah/dihapus dari Menu Pembayaran SPMB,
+  // agar rincian pembayaran pendaftar dan buku kas tidak pernah berbeda.
+  const isTransaksiSpmb = (data) =>
+    String(data?.ref_payment_id || '').startsWith('SPMB-') || data?.sumber_rekening === 'SPMB';
+
+  const tolakUbahSpmb = () => {
+    toast({
+      title: 'Transaksi SPMB dikelola dari Menu SPMB',
+      description: 'Ubah atau hapus pembayaran pada Menu SPMB › Pembayaran SPMB agar rincian pendaftar dan buku kas tetap selaras.',
+      variant: 'destructive',
+    });
+  };
+
   const handleEdit = (data) => {
+    if (isTransaksiSpmb(data)) { tolakUbahSpmb(); return; }
     setEditingData(data);
     setIsOpen(true);
   };
@@ -164,6 +178,7 @@ export default function Transaksi() {
   };
 
   const handleDelete = (data) => {
+    if (isTransaksiSpmb(data)) { tolakUbahSpmb(); return; }
     if (window.confirm(`Hapus transaksi "${data.uraian || data.tipe_transaksi}"?`)) {
       deleteMutation.mutate(data);
     }
@@ -234,6 +249,9 @@ export default function Transaksi() {
       render: (row) => (
         <div className="max-w-[200px]">
           <span className="text-sm block truncate">{row.uraian || '-'}</span>
+          {(String(row.ref_payment_id || '').startsWith('SPMB-') || row.sumber_rekening === 'SPMB') && (
+            <Badge className="bg-teal-100 text-teal-700 mr-1">SPMB</Badge>
+          )}
           {row.is_saldo_awal && <Badge className="bg-slate-200 text-slate-600 mr-1">Saldo Awal</Badge>}
           {row.bulan_dibayar?.length > 0 && (
             <span className="text-xs text-blue-500">{row.bulan_dibayar.join(', ')}</span>
