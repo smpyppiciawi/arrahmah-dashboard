@@ -16,11 +16,40 @@ function Pilihan({ value, onChange, placeholder, options }) {
   );
 }
 
+function StatusHidup({ value, onChange, label }) {
+  const aktif = value || 'Hidup';
+  return (
+    <Field label={`Status ${label}`}>
+      <div className="inline-flex gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
+        {['Hidup', 'Wafat'].map((o) => (
+          <button
+            key={o}
+            type="button"
+            onClick={() => onChange(o)}
+            className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
+              aktif === o
+                ? o === 'Wafat'
+                  ? 'bg-rose-500 text-white shadow-sm'
+                  : 'bg-[#1e3a5f] text-white shadow-sm'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            {o}
+          </button>
+        ))}
+      </div>
+    </Field>
+  );
+}
+
 function OrangTuaFields({ prefix, label, required, form, set }) {
   const g = (k) => form[`${prefix}_${k}`] || '';
   const s = (k, v) => set(`${prefix}_${k}`, v);
   return (
     <div className="grid gap-4 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <StatusHidup value={g('status')} onChange={(v) => s('status', v)} label={label} />
+      </div>
       <Field label={`Nama ${label}`} required={required}>
         <Input value={g('name')} onChange={(e) => s('name', e.target.value)} placeholder={`Nama lengkap ${label.toLowerCase()}`} className="bg-white" />
       </Field>

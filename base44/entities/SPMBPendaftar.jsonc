@@ -260,6 +260,19 @@
     "father_phone": {
       "type": "string"
     },
+    "father_status": {
+      "type": "string",
+      "enum": [
+        "Hidup",
+        "Wafat"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "Hidup",
+      "description": "Status hidup/wafat ayah pendaftar. Default Hidup untuk data yang belum diisi."
+    },
     "mother_name": {
       "type": "string"
     },
@@ -285,6 +298,19 @@
     "mother_phone": {
       "type": "string"
     },
+    "mother_status": {
+      "type": "string",
+      "enum": [
+        "Hidup",
+        "Wafat"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "Hidup",
+      "description": "Status hidup/wafat ibu pendaftar. Default Hidup untuk data yang belum diisi."
+    },
     "guardian_name": {
       "type": "string"
     },
@@ -309,6 +335,19 @@
     },
     "guardian_phone": {
       "type": "string"
+    },
+    "guardian_status": {
+      "type": "string",
+      "enum": [
+        "Hidup",
+        "Wafat"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "Hidup",
+      "description": "Status hidup/wafat wali pendaftar. Default Hidup untuk data yang belum diisi."
     },
     "previous_school": {
       "type": "string"

@@ -10,6 +10,7 @@ function OrtuBlok({ judul, p, row }) {
     <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-2.5">
       <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#1e3a5f]">{judul}</p>
       <Baris label="Nama" value={row[`${p}_name`]} />
+      <Baris label="Status" value={row[`${p}_status`] || 'Hidup'} />
       <Baris label="NIK" value={row[`${p}_nik`]} />
       <Baris label="Tempat / Tgl Lahir" value={ttl} />
       <Baris label="Pendidikan" value={row[`${p}_education`]} />

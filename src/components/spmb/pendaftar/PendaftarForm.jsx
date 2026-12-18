@@ -57,11 +57,11 @@ const emptyForm = () => ({
   beasiswa_aktif: false, beasiswa_item_ids: [], biaya_akhir: 0, gelombang_versi: 0, biaya_ditetapkan_at: '',
   uid: '', tarif_iuran_id: '', tahun_kas_pendaftaran: '',
   father_name: '', father_nik: '', father_birth_place: '', father_birth_date: '', father_education: '',
-  father_job: '', father_income: '', father_phone: '',
+  father_job: '', father_income: '', father_phone: '', father_status: 'Hidup',
   mother_name: '', mother_nik: '', mother_birth_place: '', mother_birth_date: '', mother_education: '',
-  mother_job: '', mother_income: '', mother_phone: '',
+  mother_job: '', mother_income: '', mother_phone: '', mother_status: 'Hidup',
   guardian_name: '', guardian_nik: '', guardian_birth_place: '', guardian_birth_date: '', guardian_education: '',
-  guardian_job: '', guardian_income: '', guardian_phone: '',
+  guardian_job: '', guardian_income: '', guardian_phone: '', guardian_status: 'Hidup',
   ...Object.fromEntries(DOC_FIELDS.map((d) => [d.key, false])),
 });
 
@@ -82,7 +82,13 @@ export default function PendaftarForm({ initial, gelombangList, pendaftarList = 
   );
 
   useEffect(() => {
-    setForm(initial ? { ...emptyForm(), ...initial } : emptyForm());
+    setForm(initial ? {
+      ...emptyForm(),
+      ...initial,
+      father_status: initial.father_status || 'Hidup',
+      mother_status: initial.mother_status || 'Hidup',
+      guardian_status: initial.guardian_status || 'Hidup',
+    } : emptyForm());
     setErrors({});
   }, [initial]);
 
