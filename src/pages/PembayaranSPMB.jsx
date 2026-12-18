@@ -62,6 +62,10 @@ function PembayaranPage() {
   const total = rows.reduce((a, r) => a + (Number(r.nominal) || 0), 0);
   const tercatat = rows.filter((r) => r.keuangan_id).length;
 
+  const jumlahYatim = list.filter((d) => d.kategori_biaya_terverifikasi && d.kategori_biaya === 'Yatim').length;
+  const jumlahYatimPiatu = list.filter((d) => d.kategori_biaya_terverifikasi && d.kategori_biaya === 'Yatim Piatu').length;
+  const jumlahBeasiswa = list.filter((d) => d.beasiswa_aktif).length;
+
   const bukaInput = (d) => { setTargetId(d?.id || null); setFormOpen(true); };
   // Pendaftar diambil dari data terbaru agar ringkasan & riwayat selalu ikut tersegarkan
   const target = targetId ? list.find((p) => p.id === targetId) || null : null;
@@ -122,6 +126,18 @@ function PembayaranPage() {
         <div className="bg-white rounded-2xl border border-slate-200 p-4">
           <p className="text-xl font-bold text-emerald-600 leading-none">{tercatat}</p>
           <p className="text-xs text-slate-500 mt-1">Masuk Buku Kas</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <p className="text-xl font-bold text-blue-600 leading-none">{jumlahYatim}</p>
+          <p className="text-xs text-slate-500 mt-1">Pendaftar Biaya Yatim</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <p className="text-xl font-bold text-emerald-600 leading-none">{jumlahYatimPiatu}</p>
+          <p className="text-xs text-slate-500 mt-1">Pendaftar Biaya Yatim Piatu</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <p className="text-xl font-bold text-amber-600 leading-none">{jumlahBeasiswa}</p>
+          <p className="text-xs text-slate-500 mt-1">Pendaftar Beasiswa</p>
         </div>
       </div>
 

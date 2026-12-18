@@ -73,6 +73,10 @@ export const WAWANCARA_BOOL = ['q21', 'q22', 'q23', 'q24'];
 // Semua kode pertanyaan berurutan (untuk ekspor/detail)
 export const WAWANCARA_ORDER = WAWANCARA_SECTIONS.flatMap((s) => s.fields);
 
+// Catatan khusus per segmen — berdiri sendiri di setiap tab pertanyaan
+export const noteKey = (sectionKey) => `note_${sectionKey}`;
+export const WAWANCARA_NOTES = WAWANCARA_SECTIONS.map((s) => noteKey(s.key));
+
 export function isVisible(no, map) {
   const q = WAWANCARA_QUESTIONS[no];
   if (!q || !q.showIf) return true;
@@ -126,7 +130,7 @@ export function answersToMap(list) {
 }
 
 export function mapToAnswers(map) {
-  return WAWANCARA_ORDER
+  return [...WAWANCARA_ORDER, ...WAWANCARA_NOTES]
     .filter((no) => map[no] !== undefined && map[no] !== null && String(map[no]).trim() !== '')
     .map((no) => ({ no, jawaban: String(map[no]) }));
 }

@@ -19,26 +19,30 @@ function Pilihan({ value, onChange, placeholder, options }) {
 function StatusHidup({ value, onChange, label }) {
   const aktif = value || 'Hidup';
   return (
-    <Field label={`Status ${label}`}>
-      <div className="inline-flex gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
-        {['Hidup', 'Wafat'].map((o) => (
-          <button
-            key={o}
-            type="button"
-            onClick={() => onChange(o)}
-            className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
-              aktif === o
-                ? o === 'Wafat'
-                  ? 'bg-rose-500 text-white shadow-sm'
-                  : 'bg-[#1e3a5f] text-white shadow-sm'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            {o}
-          </button>
-        ))}
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+      <span className="text-xs font-medium text-slate-600">Status {label}</span>
+      <div className="inline-flex rounded-full border border-slate-200 bg-white p-0.5 shadow-sm">
+        {['Hidup', 'Wafat'].map((o) => {
+          const on = aktif === o;
+          return (
+            <button
+              key={o}
+              type="button"
+              onClick={() => onChange(o)}
+              className={`rounded-full px-4 py-1 text-xs font-semibold transition-colors ${
+                on
+                  ? o === 'Wafat'
+                    ? 'bg-rose-500 text-white'
+                    : 'bg-[#1e3a5f] text-white'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              {o}
+            </button>
+          );
+        })}
       </div>
-    </Field>
+    </div>
   );
 }
 

@@ -6,7 +6,8 @@ import StatusBadge from '@/components/spmb/StatusBadge';
 import { DOC_FIELDS } from '@/lib/spmbDaftar';
 import { fmtRp } from '@/lib/spmbUtils';
 import { perbaruiPendaftar } from '@/lib/spmbRepo';
-import { Pencil, FileText, Receipt } from 'lucide-react';
+import { usulKategori } from '@/lib/biayaSpmb';
+import { Pencil, FileText, Receipt, Users } from 'lucide-react';
 import DetailTabData from './DetailTabData';
 import DetailTabSeragam from './DetailTabSeragam';
 import DetailTabMengaji from './DetailTabMengaji';
@@ -22,6 +23,12 @@ export default function PendaftarDetailDialog({ data, open, onOpenChange, canMan
   if (!row) return null;
 
   const berkas = DOC_FIELDS.filter((b) => row[b.key]).length;
+  const kategori = usulKategori(row);
+  const gayaKategori = kategori === 'Yatim'
+    ? 'border-blue-200 bg-blue-50 text-blue-700'
+    : kategori === 'Yatim Piatu'
+      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+      : '';
 
   const simpan = async (patch) => {
     await perbaruiPendaftar(row.id, patch);
@@ -59,6 +66,16 @@ export default function PendaftarDetailDialog({ data, open, onOpenChange, canMan
               <p className="text-sm font-semibold text-slate-800">{berkas}/{DOC_FIELDS.length}</p>
             </div>
           </div>
+
+          {kategori !== 'Reguler' && (
+            <div className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${gayaKategori}`}>
+              <Users className="h-4 w-4" />
+              Keterangan: {kategori}
+              <span className="font-normal opacity-80">
+                (Ayah {row.father_status || 'Hidup'}, Ibu {row.mother_status || 'Hidup'})
+              </span>
+            </div>
+          )}
 
           <Tabs defaultValue="data">
             <TabsList className="grid w-full grid-cols-4">

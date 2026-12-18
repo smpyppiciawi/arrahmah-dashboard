@@ -17,6 +17,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Search, Users, UserCheck, Clock, XCircle, BadgeCheck, Plus } from 'lucide-react';
 import { bolehAksesSpmb, bolehKelolaPenuhSpmb } from '@/lib/spmbAkses';
 import { daftarPendaftar, hapusPendaftar, KUNCI_SPMB } from '@/lib/spmbRepo';
+import { usulKategori } from '@/lib/biayaSpmb';
 
 const STATUS_OPTIONS = [
   { v: 'all', l: 'Semua Status' },
@@ -25,6 +26,13 @@ const STATUS_OPTIONS = [
   { v: 'accepted', l: 'Diterima' },
   { v: 'tarik_berkas', l: 'Tarik Berkas' },
   { v: 'undur_diri', l: 'Undur Diri' },
+];
+
+const KATEGORI_OPTIONS = [
+  { v: 'all', l: 'Semua Keterangan' },
+  { v: 'Reguler', l: 'Reguler' },
+  { v: 'Yatim', l: 'Yatim' },
+  { v: 'Yatim Piatu', l: 'Yatim Piatu' },
 ];
 
 function StatCard({ icon: Icon, label, value, color }) {
@@ -59,6 +67,7 @@ function PendaftarPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [wave, setWave] = useState('all');
+  const [kategori, setKategori] = useState('all');
   const [selected, setSelected] = useState(null);
   const [view, setView] = useState('list');
   const [editing, setEditing] = useState(null);
@@ -86,7 +95,8 @@ function PendaftarPage() {
     const matchQ = !q || (d.nama || '').toLowerCase().includes(q) || (d.reg_number || '').toLowerCase().includes(q);
     const matchS = status === 'all' || d.status === status;
     const matchW = wave === 'all' || d.wave === wave;
-    return matchQ && matchS && matchW;
+    const matchK = kategori === 'all' || usulKategori(d) === kategori;
+    return matchQ && matchS && matchW && matchK;
   });
 
   const waves = [...new Set(list.map((d) => d.wave).filter(Boolean))];
@@ -181,6 +191,10 @@ function PendaftarPage() {
             <SelectItem value="all">Semua Gelombang</SelectItem>
             {waves.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}
           </SelectContent>
+        </Select>
+        <Select value={kategori} onValueChange={setKategori}>
+          <SelectTrigger className="w-44 bg-white"><SelectValue /></SelectTrigger>
+          <SelectContent>{KATEGORI_OPTIONS.map((o) => <SelectItem key={o.v} value={o.v}>{o.l}</SelectItem>)}</SelectContent>
         </Select>
         <span className="ml-auto text-xs text-slate-500">{filtered.length} pendaftar</span>
       </div>

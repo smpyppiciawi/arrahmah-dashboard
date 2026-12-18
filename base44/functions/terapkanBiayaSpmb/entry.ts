@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { statusPembayaran, str } from '../../shared/spmbEntitas.ts';
-import { KATEGORI_BIAYA, hitungBiaya, ringkasSaldo, susunBiaya } from '../../shared/biayaSpmb.ts';
+import { KATEGORI_BIAYA, hitungBiaya, ringkasSaldo, susunBiaya, usulKategori } from '../../shared/biayaSpmb.ts';
 
 // Menetapkan biaya akhir satu pendaftar: kategori Yatim / Yatim Piatu yang
 // terverifikasi dan keringanan beasiswa per item. Hasilnya disimpan sebagai
@@ -67,6 +67,9 @@ export default async function (req) {
     const kategoriDiminta = KATEGORI_BIAYA.includes(str(body?.kategori_biaya)) ? str(body.kategori_biaya) : 'Reguler';
     const terverifikasi = body?.terverifikasi === true;
     const kategori = terverifikasi ? kategoriDiminta : 'Reguler';
+    // Kategori kandidat tetap tersimpan (otomatis dari status orang tua),
+    // tetapi tarif khusus baru dipakai setelah diverifikasi petugas.
+    const kategoriKandidat = terverifikasi ? kategoriDiminta : usulKategori(pendaftar);
     const beasiswaAktif = body?.beasiswa_aktif === true;
     const beasiswaIds = Array.isArray(body?.beasiswa_item_ids) ? body.beasiswa_item_ids.map(str) : [];
 
@@ -97,7 +100,7 @@ export default async function (req) {
       biaya_akhir: num(pendaftar.biaya_akhir) || num(pendaftar.biaya_tertagih),
     };
     const sesudah = {
-      kategori_biaya: kategori,
+      kategori_biaya: kategoriKandidat,
       kategori_biaya_terverifikasi: terverifikasi,
       beasiswa_aktif: beasiswaAktif,
       beasiswa_item_ids: hitung.item_bebas,
@@ -109,7 +112,7 @@ export default async function (req) {
     const patch = {
       tarif_dasar: acuan.tarif_dasar,
       rincian_biaya: acuan.rincian,
-      kategori_biaya: kategori,
+      kategori_biaya: kategoriKandidat,
       kategori_biaya_terverifikasi: terverifikasi,
       kategori_biaya_oleh: terverifikasi ? aktor : '',
       kategori_biaya_at: terverifikasi ? sekarang : '',

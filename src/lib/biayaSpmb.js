@@ -24,11 +24,13 @@ export function totalRincian(list) {
   return normalisasiRincian(list).reduce((a, x) => a + x.nominal, 0);
 }
 
+// Deteksi kategori dari status orang tua: Ayah wafat = Yatim,
+// Ayah & Ibu wafat = Yatim Piatu. Status wali tidak memengaruhi.
 export function usulKategori(pendaftar) {
-  const ayah = teks(pendaftar?.father_name).trim();
-  const ibu = teks(pendaftar?.mother_name).trim();
-  if (!ayah && !ibu) return 'Yatim Piatu';
-  if (!ayah || !ibu) return 'Yatim';
+  const ayahWafat = teks(pendaftar?.father_status).trim() === 'Wafat';
+  const ibuWafat = teks(pendaftar?.mother_status).trim() === 'Wafat';
+  if (ayahWafat && ibuWafat) return 'Yatim Piatu';
+  if (ayahWafat) return 'Yatim';
   return 'Reguler';
 }
 

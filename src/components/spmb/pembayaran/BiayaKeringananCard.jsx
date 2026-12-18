@@ -9,8 +9,8 @@ import { KATEGORI_BIAYA, hitungBiaya, ringkasSaldo, susunBiaya, usulKategori } f
 
 const WARNA_KATEGORI = {
   Reguler: 'bg-slate-100 text-slate-700 border-slate-200',
-  Yatim: 'bg-amber-50 text-amber-700 border-amber-200',
-  'Yatim Piatu': 'bg-purple-50 text-purple-700 border-purple-200',
+  Yatim: 'bg-blue-50 text-blue-700 border-blue-200',
+  'Yatim Piatu': 'bg-emerald-50 text-emerald-700 border-emerald-200',
 };
 
 // Penetapan biaya akhir pendaftar: kategori Yatim / Yatim Piatu yang
@@ -24,11 +24,12 @@ export default function BiayaKeringananCard({ pendaftar, gelombangList, canEdit,
   const [keterangan, setKeterangan] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const kunci = `${pendaftar?.id}-${pendaftar?.biaya_ditetapkan_at || ''}`;
+  const kunci = `${pendaftar?.id}-${pendaftar?.biaya_ditetapkan_at || ''}-${pendaftar?.father_status || ''}-${pendaftar?.mother_status || ''}-${pendaftar?.kategori_biaya_terverifikasi ? 'v' : 'u'}`;
 
   useEffect(() => {
     if (!pendaftar) return;
-    setKategori(pendaftar.kategori_biaya || 'Reguler');
+    const terdeteksi = usulKategori(pendaftar);
+    setKategori(pendaftar.kategori_biaya_terverifikasi ? (pendaftar.kategori_biaya || 'Reguler') : terdeteksi);
     setTerverifikasi(!!pendaftar.kategori_biaya_terverifikasi);
     setBeasiswaAktif(!!pendaftar.beasiswa_aktif);
     setItemIds(Array.isArray(pendaftar.beasiswa_item_ids) ? pendaftar.beasiswa_item_ids : []);
@@ -52,7 +53,7 @@ export default function BiayaKeringananCard({ pendaftar, gelombangList, canEdit,
     beasiswa_item_ids: itemIds,
   });
   const saldo = ringkasSaldo(hitung.akhir, pendaftar.total_dibayar);
-  const usulan = usulKategori(pendaftar);
+  const terdeteksi = usulKategori(pendaftar);
 
   const toggleItem = (id) => {
     setItemIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -89,9 +90,16 @@ export default function BiayaKeringananCard({ pendaftar, gelombangList, canEdit,
           <h3 className="font-semibold text-slate-800">Biaya & Keringanan</h3>
           <p className="text-[11px] text-slate-500">Tarif dasar gelombang, biaya khusus, dan beasiswa pendaftar ini.</p>
         </div>
-        <span className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${WARNA_KATEGORI[kategoriBerlaku] || WARNA_KATEGORI.Reguler}`}>
-          {kategoriBerlaku}
-        </span>
+        <div className="flex flex-col items-end gap-1">
+          <span className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${WARNA_KATEGORI[kategori] || WARNA_KATEGORI.Reguler}`}>
+            {kategori}
+          </span>
+          {kategori !== 'Reguler' && (
+            <span className={`text-[10px] font-medium ${terverifikasi ? 'text-emerald-600' : 'text-amber-600'}`}>
+              {terverifikasi ? 'Terverifikasi' : 'Belum diverifikasi'}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="space-y-1.5 text-sm">
@@ -119,7 +127,7 @@ export default function BiayaKeringananCard({ pendaftar, gelombangList, canEdit,
               key={k}
               type="button"
               disabled={!canEdit}
-              onClick={() => setKategori(k)}
+              onClick={() => { setKategori(k); if (k === 'Reguler') setTerverifikasi(false); }}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:opacity-60 ${
                 kategori === k ? 'border-slate-800 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
               }`}
@@ -140,9 +148,9 @@ export default function BiayaKeringananCard({ pendaftar, gelombangList, canEdit,
             </span>
             <span className="text-xs text-slate-600">Kategori sudah diverifikasi</span>
           </button>
-          {usulan !== 'Reguler' && usulan !== kategori && (
+          {terdeteksi !== 'Reguler' && (
             <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-              <ShieldCheck className="w-3.5 h-3.5" /> Usulan data ortu: {usulan}
+              <ShieldCheck className="w-3.5 h-3.5" /> Terdeteksi dari status orang tua: {terdeteksi}
             </span>
           )}
         </div>

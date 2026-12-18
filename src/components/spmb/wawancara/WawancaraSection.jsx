@@ -1,7 +1,8 @@
 import React from 'react';
-import { ClipboardList, Users, Smartphone, HeartHandshake } from 'lucide-react';
+import { ClipboardList, Users, Smartphone, HeartHandshake, StickyNote } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import WawancaraField from '@/components/spmb/wawancara/WawancaraField';
-import { WAWANCARA_QUESTIONS, WAWANCARA_SECTIONS, isVisible } from '@/lib/spmbWawancara';
+import { WAWANCARA_QUESTIONS, WAWANCARA_SECTIONS, isVisible, noteKey } from '@/lib/spmbWawancara';
 
 const ICONS = {
   clipboard: ClipboardList,
@@ -64,6 +65,23 @@ export default function WawancaraSection({ section, step, answers, onChange, dis
         if (!isVisible(no, answers)) return null;
         return renderField(no);
       })}
+
+      <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-amber-800">
+            <StickyNote className="w-3.5 h-3.5" /> Catatan Khusus — {section.title}
+          </p>
+          <span className="text-[10px] text-amber-600">Ikut tersimpan ke data jawaban pendaftar</span>
+        </div>
+        <Textarea
+          rows={3}
+          value={answers[noteKey(section.key)] || ''}
+          onChange={(e) => onChange(noteKey(section.key), e.target.value)}
+          disabled={disabled}
+          placeholder={`Catat jawaban/cerita tambahan untuk segmen ${section.title}...`}
+          className="bg-white text-sm"
+        />
+      </div>
     </div>
   );
 }

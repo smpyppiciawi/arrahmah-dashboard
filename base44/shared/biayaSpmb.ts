@@ -32,10 +32,10 @@ export function totalRincian(list) {
  * Ayah & ibu kosong = Yatim Piatu, salah satu kosong = Yatim.
  */
 export function usulKategori(pendaftar) {
-  const ayah = str(pendaftar?.father_name).trim();
-  const ibu = str(pendaftar?.mother_name).trim();
-  if (!ayah && !ibu) return 'Yatim Piatu';
-  if (!ayah || !ibu) return 'Yatim';
+  const ayahWafat = str(pendaftar?.father_status).trim() === 'Wafat';
+  const ibuWafat = str(pendaftar?.mother_status).trim() === 'Wafat';
+  if (ayahWafat && ibuWafat) return 'Yatim Piatu';
+  if (ayahWafat) return 'Yatim';
   return 'Reguler';
 }
 

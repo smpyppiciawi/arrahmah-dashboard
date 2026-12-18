@@ -13,7 +13,7 @@ import WilayahFields from './WilayahFields';
 import OrangTuaTabs from './OrangTuaTabs';
 import RiwayatPendidikanFields from './RiwayatPendidikanFields';
 import { buatPendaftar, perbaruiPendaftar } from '@/lib/spmbRepo';
-import { hitungBiaya, susunBiaya } from '@/lib/biayaSpmb';
+import { hitungBiaya, susunBiaya, usulKategori } from '@/lib/biayaSpmb';
 
 const STATUS = [
   { v: 'pending', l: 'Pending' },
@@ -127,12 +127,20 @@ export default function PendaftarForm({ initial, gelombangList, pendaftarList = 
       const gel = (gelombangList || []).find((g) => g.id === form.gelombang_id);
       const gelombangBerubah = !initial?.id || String(initial?.gelombang_id || '') !== String(form.gelombang_id || '');
       const punyaSnapshot = !!initial?.biaya_ditetapkan_at || Number(initial?.biaya_akhir) > 0;
-      const perluSnapshot = gelombangBerubah || !punyaSnapshot;
 
-      const payload = { ...form };
+      // Kategori kandidat mengikuti status Ayah/Ibu secara otomatis. Nominal
+      // tetap memakai tarif Reguler sampai petugas memverifikasi kategorinya.
+      const kategoriTerdeteksi = usulKategori(form);
+      const kategoriBerlaku = form.kategori_biaya_terverifikasi
+        ? (form.kategori_biaya || 'Reguler')
+        : kategoriTerdeteksi;
+      const kategoriBiaya = form.kategori_biaya_terverifikasi ? kategoriBerlaku : 'Reguler';
+      const kategoriBerubah = (initial?.kategori_biaya || 'Reguler') !== kategoriBerlaku;
+      const perluSnapshot = gelombangBerubah || !punyaSnapshot || (form.kategori_biaya_terverifikasi && kategoriBerubah);
+
+      const payload = { ...form, kategori_biaya: kategoriBerlaku };
       if (perluSnapshot) {
-        const kategori = form.kategori_biaya_terverifikasi ? (form.kategori_biaya || 'Reguler') : 'Reguler';
-        const acuan = susunBiaya(gel, kategori);
+        const acuan = susunBiaya(gel, kategoriBiaya);
         const hitung = hitungBiaya({
           rincian: acuan.rincian,
           beasiswa_aktif: !!form.beasiswa_aktif,

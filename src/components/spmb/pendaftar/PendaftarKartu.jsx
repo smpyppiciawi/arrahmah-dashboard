@@ -2,7 +2,14 @@ import React from 'react';
 import StatusBadge from '@/components/spmb/StatusBadge';
 import { fmtRp } from '@/lib/spmbUtils';
 import { DOC_FIELDS } from '@/lib/spmbDaftar';
+import { usulKategori } from '@/lib/biayaSpmb';
 import { Printer, Pencil, Trash2, FileText, Receipt, Phone } from 'lucide-react';
+
+const GAYA_KATEGORI = {
+  Reguler: { kartu: 'border-slate-200 bg-white hover:border-[#1e3a5f]/30', badge: '' },
+  Yatim: { kartu: 'border-blue-200 bg-blue-50/60 hover:border-blue-400/60', badge: 'bg-blue-100 text-blue-700' },
+  'Yatim Piatu': { kartu: 'border-emerald-200 bg-emerald-50/60 hover:border-emerald-400/60', badge: 'bg-emerald-100 text-emerald-700' },
+};
 
 function initials(nama) {
   return (nama || '?').split(' ').filter(Boolean).slice(0, 2).map((n) => n[0]).join('').toUpperCase();
@@ -11,11 +18,13 @@ function initials(nama) {
 export default function PendaftarKartu({ d, canManage, canHapus, onOpen, onEdit, onHapus, onCetak }) {
   const berkas = DOC_FIELDS.filter((b) => d[b.key]).length;
   const kontak = d.mother_phone || d.father_phone || d.guardian_phone || '';
+  const kategori = usulKategori(d);
+  const gaya = GAYA_KATEGORI[kategori] || GAYA_KATEGORI.Reguler;
 
   return (
     <div
       onClick={() => onOpen(d)}
-      className="group cursor-pointer rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-[#1e3a5f]/30 hover:shadow-md"
+      className={`group cursor-pointer rounded-2xl border p-4 transition-all hover:shadow-md ${gaya.kartu}`}
     >
       <div className="flex items-start gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1e3a5f] text-sm font-bold text-white">
@@ -25,7 +34,14 @@ export default function PendaftarKartu({ d, canManage, canHapus, onOpen, onEdit,
           <p className="truncate text-sm font-semibold text-slate-900">{d.nama}</p>
           <p className="mt-0.5 font-mono text-[11px] text-slate-500">{d.reg_number}</p>
         </div>
-        <StatusBadge status={d.status} />
+        <div className="flex flex-col items-end gap-1 shrink-0">
+          <StatusBadge status={d.status} />
+          {kategori !== 'Reguler' && (
+            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${gaya.badge}`}>
+              {kategori}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-dashed border-slate-200 pt-3 text-[11px]">
