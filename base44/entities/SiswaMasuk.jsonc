@@ -25,6 +25,14 @@
       "type": "string",
       "description": "Nama kelas tujuan siswa masuk"
     },
+    "kelas_asal": {
+      "type": "string",
+      "description": "Kelas asal siswa sebelum mutasi masuk"
+    },
+    "nomor_surat": {
+      "type": "string",
+      "description": "Nomor surat mutasi masuk"
+    },
     "tanggal_masuk": {
       "type": "string",
       "format": "date",

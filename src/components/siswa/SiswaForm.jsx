@@ -20,7 +20,8 @@ const autoRegistrasi = (tingkat) => (tingkat === '7' ? 'Siswa Baru' : 'Naik Kela
 
 const DEFAULT_MUTASI = () => ({
   nama: '', tahun_ajaran: '', tanggal_masuk: format(new Date(), 'yyyy-MM-dd'),
-  nama_sekolah_asal: '', npsn_sekolah_asal: '', kelas_tujuan_id: '', alasan: ''
+  nama_sekolah_asal: '', npsn_sekolah_asal: '', kelas_tujuan_id: '', kelas_asal: '',
+  nomor_surat: '', alasan: ''
 });
 
 const DEFAULT_FORM = {
@@ -103,6 +104,8 @@ export default function SiswaForm({ isOpen, onClose, editingData, kelasList }) {
           nama: mutasiData.nama || data.nama,
           jenis_kelamin: data.jenis_kelamin || '',
           kelas_tujuan: data.nama_kelas || '',
+          kelas_asal: mutasiData.kelas_asal || '',
+          nomor_surat: mutasiData.nomor_surat || '',
           tahun_ajaran: mutasiData.tahun_ajaran || activeAcademicYear || '',
           tanggal_masuk: mutasiData.tanggal_masuk || format(new Date(), 'yyyy-MM-dd'),
           nama_sekolah_asal: mutasiData.nama_sekolah_asal || '',
@@ -230,6 +233,10 @@ export default function SiswaForm({ isOpen, onClose, editingData, kelasList }) {
                   <Input type="date" value={mutasiData.tanggal_masuk} onChange={(e) => setMutasi('tanggal_masuk', e.target.value)} />
                 </div>
               </div>
+              <div>
+                <Label className="text-xs">Nomor Surat (Penomoran Surat Mutasi Masuk)</Label>
+                <Input value={mutasiData.nomor_surat} onChange={(e) => setMutasi('nomor_surat', e.target.value)} placeholder="Nomor surat mutasi masuk" />
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Label className="text-xs">Nama Sekolah Asal</Label>
@@ -240,12 +247,18 @@ export default function SiswaForm({ isOpen, onClose, editingData, kelasList }) {
                   <Input value={mutasiData.npsn_sekolah_asal} onChange={(e) => setMutasi('npsn_sekolah_asal', e.target.value)} />
                 </div>
               </div>
-              <div>
-                <Label className="text-xs">Kelas Tujuan <span className="text-red-500">*</span></Label>
-                <Select value={mutasiData.kelas_tujuan_id} onValueChange={(v) => setMutasi('kelas_tujuan_id', v)}>
-                  <SelectTrigger><SelectValue placeholder="Pilih Kelas" /></SelectTrigger>
-                  <SelectContent>{kelasList.map(k => <SelectItem key={k.id} value={k.id}>{k.nama_kelas}</SelectItem>)}</SelectContent>
-                </Select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Kelas Tujuan <span className="text-red-500">*</span></Label>
+                  <Select value={mutasiData.kelas_tujuan_id} onValueChange={(v) => setMutasi('kelas_tujuan_id', v)}>
+                    <SelectTrigger><SelectValue placeholder="Pilih Kelas" /></SelectTrigger>
+                    <SelectContent>{kelasList.map(k => <SelectItem key={k.id} value={k.id}>{k.nama_kelas}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">Kelas Asal</Label>
+                  <Input value={mutasiData.kelas_asal} onChange={(e) => setMutasi('kelas_asal', e.target.value)} placeholder="Contoh: 7A" />
+                </div>
               </div>
               <div>
                 <Label className="text-xs">Alasan Pindah</Label>

@@ -16,6 +16,7 @@ export default function SiswaKeluarEditDialog({ siswaKeluar, onClose }) {
   const [formData, setFormData] = useState({
     kategori: 'Pindah',
     kategori_manual: '',
+    nomor_surat: '',
     tanggal_keluar: '',
     alasan: '',
     nama_sekolah_tujuan: '',
@@ -28,6 +29,7 @@ export default function SiswaKeluarEditDialog({ siswaKeluar, onClose }) {
       setFormData({
         kategori: siswaKeluar.kategori || 'Pindah',
         kategori_manual: siswaKeluar.kategori_manual || '',
+        nomor_surat: siswaKeluar.nomor_surat || '',
         tanggal_keluar: siswaKeluar.tanggal_keluar || '',
         alasan: siswaKeluar.alasan || '',
         nama_sekolah_tujuan: siswaKeluar.nama_sekolah_tujuan || '',
@@ -51,6 +53,7 @@ export default function SiswaKeluarEditDialog({ siswaKeluar, onClose }) {
     mutation.mutate({
       kategori: formData.kategori,
       kategori_manual: formData.kategori === 'Lainnya' ? formData.kategori_manual : '',
+      nomor_surat: formData.nomor_surat || '',
       tanggal_keluar: formData.tanggal_keluar,
       alasan: formData.alasan,
       nama_sekolah_tujuan: formData.kategori === 'Pindah' ? formData.nama_sekolah_tujuan : '',
@@ -90,6 +93,10 @@ export default function SiswaKeluarEditDialog({ siswaKeluar, onClose }) {
               <Input value={formData.kategori_manual} onChange={(e) => setFormData({ ...formData, kategori_manual: e.target.value })} required />
             </div>
           )}
+          <div>
+            <Label>Nomor Surat (Penomoran Surat Mutasi Keluar)</Label>
+            <Input value={formData.nomor_surat} onChange={(e) => setFormData({ ...formData, nomor_surat: e.target.value })} placeholder="Nomor surat mutasi keluar" />
+          </div>
           <div>
             <Label>Tanggal Keluar</Label>
             <Input type="date" value={formData.tanggal_keluar} onChange={(e) => setFormData({ ...formData, tanggal_keluar: e.target.value })} required />

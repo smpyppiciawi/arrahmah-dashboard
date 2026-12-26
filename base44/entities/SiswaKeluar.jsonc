@@ -39,6 +39,10 @@
       "type": "string",
       "description": "Kategori manual jika Lainnya"
     },
+    "nomor_surat": {
+      "type": "string",
+      "description": "Nomor surat mutasi keluar"
+    },
     "tanggal_keluar": {
       "type": "string",
       "format": "date",
