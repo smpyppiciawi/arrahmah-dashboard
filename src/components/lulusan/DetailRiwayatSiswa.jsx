@@ -20,41 +20,50 @@ const formatRupiah = (v) =>
 
 export default function DetailRiwayatSiswa({ siswa, open, onOpenChange }) {
   const siswaId = siswa?.id || siswa?.siswa_id;
+  const nis = siswa?.nis;
+
+  const keyRef = useMemo(() => {
+    const or = [];
+    if (siswaId) or.push({ siswa_id: siswaId });
+    if (nis) or.push({ nis });
+    return or.length ? { $or: or } : null;
+  }, [siswaId, nis]);
+  const enabled = !!keyRef && open;
 
   const { data: nilaiList = [] } = useQuery({
-    queryKey: ['riwayat-nilai', siswaId],
-    queryFn: () => base44.entities.Nilai.filter({ siswa_id: siswaId }),
-    enabled: !!siswaId && open,
+    queryKey: ['riwayat-nilai', siswaId, nis],
+    queryFn: () => base44.entities.Nilai.filter(keyRef),
+    enabled,
   });
 
   const { data: absensiList = [] } = useQuery({
-    queryKey: ['riwayat-absensi', siswaId],
-    queryFn: () => base44.entities.Absensi.filter({ siswa_id: siswaId }),
-    enabled: !!siswaId && open,
+    queryKey: ['riwayat-absensi', siswaId, nis],
+    queryFn: () => base44.entities.Absensi.filter(keyRef),
+    enabled,
   });
 
   const { data: prestasiList = [] } = useQuery({
-    queryKey: ['riwayat-prestasi', siswaId],
-    queryFn: () => base44.entities.Prestasi.filter({ siswa_id: siswaId }),
-    enabled: !!siswaId && open,
+    queryKey: ['riwayat-prestasi', siswaId, nis],
+    queryFn: () => base44.entities.Prestasi.filter(keyRef),
+    enabled,
   });
 
   const { data: pelanggaranList = [] } = useQuery({
-    queryKey: ['riwayat-pelanggaran', siswaId],
-    queryFn: () => base44.entities.Pelanggaran.filter({ siswa_id: siswaId }),
-    enabled: !!siswaId && open,
+    queryKey: ['riwayat-pelanggaran', siswaId, nis],
+    queryFn: () => base44.entities.Pelanggaran.filter(keyRef),
+    enabled,
   });
 
   const { data: uksList = [] } = useQuery({
-    queryKey: ['riwayat-uks', siswaId],
-    queryFn: () => base44.entities.UKS.filter({ siswa_id: siswaId }),
-    enabled: !!siswaId && open,
+    queryKey: ['riwayat-uks', siswaId, nis],
+    queryFn: () => base44.entities.UKS.filter(keyRef),
+    enabled,
   });
 
   const { data: keuanganList = [] } = useQuery({
-    queryKey: ['riwayat-keuangan', siswaId],
-    queryFn: () => base44.entities.Keuangan.filter({ siswa_id: siswaId }),
-    enabled: !!siswaId && open,
+    queryKey: ['riwayat-keuangan', siswaId, nis],
+    queryFn: () => base44.entities.Keuangan.filter(keyRef),
+    enabled,
   });
 
   const absensiStats = useMemo(() => {

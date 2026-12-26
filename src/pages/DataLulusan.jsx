@@ -4,17 +4,17 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { GraduationCap, ArrowLeft, Search, Eye, Calendar, Users, Loader2, BookText } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { GraduationCap, ArrowLeft, Search, Users, Loader2 } from "lucide-react";
 import { motion } from 'framer-motion';
 import DetailRiwayatSiswa from '@/components/lulusan/DetailRiwayatSiswa';
+import SiswaCard from '@/components/siswa/SiswaCard';
+import ArsipSiswaDetailDialog from '@/components/siswa/ArsipSiswaDetailDialog';
 
 export default function DataLulusan() {
   const [selectedTahun, setSelectedTahun] = useState(null);
   const [selectedSiswa, setSelectedSiswa] = useState(null);
+  const [riwayatSiswa, setRiwayatSiswa] = useState(null);
   const [search, setSearch] = useState('');
-  const navigate = useNavigate();
 
   const { data: lulusanList = [], isLoading } = useQuery({
     queryKey: ['siswa-lulus'],
@@ -139,80 +139,39 @@ export default function DataLulusan() {
               </CardContent>
             </Card>
 
-            <Card className="border-0 shadow-sm">
-              <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="bg-slate-50 border-b">
-                        <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide px-4 py-3">NIS</th>
-                        <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide px-4 py-3">Nama Siswa</th>
-                        <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide px-4 py-3">Kelas Terakhir</th>
-                        <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide px-4 py-3">L/P</th>
-                        <th className="text-right text-xs font-semibold text-slate-500 uppercase tracking-wide px-4 py-3">Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredSiswa.length === 0 ? (
-                        <tr>
-                          <td colSpan={5} className="text-center text-slate-400 py-12">
-                            Tidak ada siswa ditemukan
-                          </td>
-                        </tr>
-                      ) : (
-                        filteredSiswa.map((siswa, i) => (
-                          <tr
-                            key={siswa.id}
-                            className={`border-b last:border-0 hover:bg-amber-50/50 transition-colors ${i % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}`}
-                          >
-                            <td className="px-4 py-3 text-xs font-mono text-slate-500">{siswa.nis}</td>
-                            <td className="px-4 py-3 text-sm font-medium text-slate-800">{siswa.nama}</td>
-                            <td className="px-4 py-3">
-                              <Badge variant="outline" className="text-xs">{siswa.nama_kelas || '-'}</Badge>
-                            </td>
-                            <td className="px-4 py-3">
-                              <Badge className={siswa.jenis_kelamin === 'Laki-laki' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'}>
-                                {siswa.jenis_kelamin === 'Laki-laki' ? 'L' : 'P'}
-                              </Badge>
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              <div className="flex items-center justify-end gap-1">
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="gap-1 text-amber-600 hover:text-amber-700 hover:bg-amber-50"
-                                  onClick={() => setSelectedSiswa(siswa)}
-                                >
-                                  <Eye className="w-3.5 h-3.5" /> Detail Riwayat
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="gap-1 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
-                                  onClick={() => navigate(`/BukuInduk?nis=${siswa.nis}`)}
-                                >
-                                  <BookText className="w-3.5 h-3.5" /> Buku Induk
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
+            {filteredSiswa.length === 0 ? (
+              <Card className="border-0 shadow-sm">
+                <CardContent className="p-12 text-center text-slate-400">
+                  Tidak ada siswa ditemukan
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
+                {filteredSiswa.map((siswa) => (
+                  <SiswaCard key={siswa.id} siswa={siswa} onClick={setSelectedSiswa} />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
 
+      {selectedSiswa && (
+        <ArsipSiswaDetailDialog
+          siswa={selectedSiswa}
+          onClose={() => setSelectedSiswa(null)}
+          onDetailRiwayat={(s) => { setSelectedSiswa(null); setRiwayatSiswa(s); }}
+        />
+      )}
+
       {/* Detail Riwayat Popup */}
-      <DetailRiwayatSiswa
-        siswa={selectedSiswa}
-        open={!!selectedSiswa}
-        onOpenChange={(open) => !open && setSelectedSiswa(null)}
-      />
+      {riwayatSiswa && (
+        <DetailRiwayatSiswa
+          siswa={riwayatSiswa}
+          open={!!riwayatSiswa}
+          onOpenChange={(open) => !open && setRiwayatSiswa(null)}
+        />
+      )}
     </div>
   );
 }
