@@ -17,7 +17,7 @@ const kelasColor = (namaKelas) => (
   'bg-emerald-100 text-emerald-700'
 );
 
-export default function SiswaKeluarCard({ siswa, onClick }) {
+export default function SiswaKeluarCard({ siswa, onClick, kompak = false }) {
   const foto = getFotoAktif(siswa);
   const kategoriLabel = siswa.kategori === 'Lainnya' && siswa.kategori_manual
     ? siswa.kategori_manual
@@ -31,7 +31,7 @@ export default function SiswaKeluarCard({ siswa, onClick }) {
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onClick?.(siswa); }}
       className="group text-left rounded-2xl border border-slate-200 bg-white hover:border-orange-300 hover:shadow-lg transition-all overflow-hidden flex flex-col cursor-pointer"
     >
-      <div className="relative bg-slate-100 overflow-hidden aspect-[3/4]">
+      <div className={`relative bg-slate-100 overflow-hidden ${kompak ? 'h-24 sm:h-28' : 'aspect-[3/4]'}`}>
         {foto ? (
           <img
             src={foto}
@@ -40,7 +40,7 @@ export default function SiswaKeluarCard({ siswa, onClick }) {
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-slate-300">
-            <User className="w-10 h-10" />
+            <User className={kompak ? 'w-7 h-7' : 'w-10 h-10'} />
             <span className="text-[10px] mt-1">Tanpa foto</span>
           </div>
         )}

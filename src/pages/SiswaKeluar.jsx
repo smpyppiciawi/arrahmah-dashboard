@@ -12,6 +12,7 @@ import SiswaMasukTab from "@/components/siswa/SiswaMasukTab";
 import SiswaKeluarCard from "@/components/siswa/SiswaKeluarCard";
 import ArsipSiswaDetailDialog from "@/components/siswa/ArsipSiswaDetailDialog";
 import DetailRiwayatSiswa from "@/components/lulusan/DetailRiwayatSiswa";
+import PaginationBar from "@/components/appui/PaginationBar";
 
 export default function SiswaKeluar() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -21,6 +22,8 @@ export default function SiswaKeluar() {
   const [selectedSiswa, setSelectedSiswa] = useState(null);
   const [riwayatSiswa, setRiwayatSiswa] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(6);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -79,6 +82,10 @@ export default function SiswaKeluar() {
     const matchKategori = filterKategori === 'all' || s.kategori === filterKategori;
     return matchSearch && matchKategori;
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredList.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedList = filteredList.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const stats = {
     total: siswaKeluarList.length,
@@ -142,10 +149,10 @@ export default function SiswaKeluar() {
                       className="pl-9"
                       placeholder="Cari nama atau NIS siswa..."
                       value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
                     />
                   </div>
-                  <Select value={filterKategori} onValueChange={setFilterKategori}>
+                  <Select value={filterKategori} onValueChange={(v) => { setFilterKategori(v); setPage(1); }}>
                     <SelectTrigger className="w-full sm:w-48"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Semua Kategori</SelectItem>
@@ -172,11 +179,23 @@ export default function SiswaKeluar() {
                     <p className="text-slate-400">Belum ada data siswa keluar</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
-                    {filteredList.map((s) => (
-                      <SiswaKeluarCard key={s._mutasi?.id || s.id} siswa={s} onClick={setSelectedSiswa} />
-                    ))}
-                  </div>
+                  <>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                      {pagedList.map((s) => (
+                        <SiswaKeluarCard key={s._mutasi?.id || s.id} siswa={s} onClick={setSelectedSiswa} kompak />
+                      ))}
+                    </div>
+                    <div className="flex justify-end pt-3">
+                      <PaginationBar
+                        page={safePage}
+                        setPage={setPage}
+                        pageSize={pageSize}
+                        setPageSize={setPageSize}
+                        total={filteredList.length}
+                        pageSizes={[6, 12, 24]}
+                      />
+                    </div>
+                  </>
                 )}
               </CardContent>
             </Card>

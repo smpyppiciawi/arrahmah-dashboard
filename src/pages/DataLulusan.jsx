@@ -9,12 +9,15 @@ import { motion } from 'framer-motion';
 import DetailRiwayatSiswa from '@/components/lulusan/DetailRiwayatSiswa';
 import SiswaCard from '@/components/siswa/SiswaCard';
 import ArsipSiswaDetailDialog from '@/components/siswa/ArsipSiswaDetailDialog';
+import PaginationBar from '@/components/appui/PaginationBar';
 
 export default function DataLulusan() {
   const [selectedTahun, setSelectedTahun] = useState(null);
   const [selectedSiswa, setSelectedSiswa] = useState(null);
   const [riwayatSiswa, setRiwayatSiswa] = useState(null);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(6);
 
   const { data: lulusanList = [], isLoading } = useQuery({
     queryKey: ['siswa-lulus'],
@@ -39,6 +42,10 @@ export default function DataLulusan() {
       .sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
   }, [lulusanList, selectedTahun, search]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredSiswa.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedSiswa = filteredSiswa.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -53,7 +60,7 @@ export default function DataLulusan() {
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           {selectedTahun && (
-            <Button variant="ghost" size="icon" onClick={() => { setSelectedTahun(null); setSearch(''); }}>
+            <Button variant="ghost" size="icon" onClick={() => { setSelectedTahun(null); setSearch(''); setPage(1); }}>
               <ArrowLeft className="w-5 h-5" />
             </Button>
           )}
@@ -94,7 +101,7 @@ export default function DataLulusan() {
                   >
                     <Card
                       className="border-0 shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer group"
-                      onClick={() => setSelectedTahun(tahun)}
+                      onClick={() => { setSelectedTahun(tahun); setPage(1); }}
                     >
                       <CardContent className="p-0">
                         <div className="h-2 bg-gradient-to-r from-amber-400 to-orange-500 rounded-t-xl" />
@@ -132,7 +139,7 @@ export default function DataLulusan() {
                   <Input
                     placeholder="Cari nama atau NIS siswa lulusan..."
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                     className="pl-10"
                   />
                 </div>
@@ -146,11 +153,23 @@ export default function DataLulusan() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
-                {filteredSiswa.map((siswa) => (
-                  <SiswaCard key={siswa.id} siswa={siswa} onClick={setSelectedSiswa} />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  {pagedSiswa.map((siswa) => (
+                    <SiswaCard key={siswa.id} siswa={siswa} onClick={setSelectedSiswa} kompak />
+                  ))}
+                </div>
+                <div className="flex justify-end pt-1">
+                  <PaginationBar
+                    page={safePage}
+                    setPage={setPage}
+                    pageSize={pageSize}
+                    setPageSize={setPageSize}
+                    total={filteredSiswa.length}
+                    pageSizes={[6, 12, 24]}
+                  />
+                </div>
+              </>
             )}
           </div>
         )}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Printer, Download, FileDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import BukuIndukDocument from './BukuIndukDocument';
@@ -57,8 +58,8 @@ export default function BukuIndukPreviewDialog({ open, bundles, defaultDownload,
     }
   };
 
-  return (
-    <div className="bi-dialog fixed inset-0 z-[100] bg-slate-700/70 overflow-y-auto">
+  return createPortal(
+    <div className="bi-dialog fixed inset-0 z-[200] bg-slate-700/70 overflow-y-auto overscroll-contain pointer-events-auto">
       <div className="bi-no-print sticky top-0 z-10 bg-slate-900/95 backdrop-blur px-4 py-2.5 flex items-center gap-2 shadow-lg">
         <h3 className="text-white text-sm font-semibold flex-1 truncate">
           Preview Buku Induk — {bundles.length} siswa
@@ -103,6 +104,7 @@ export default function BukuIndukPreviewDialog({ open, bundles, defaultDownload,
           <BukuIndukDocument key={b.siswa.id || i} bundle={b} />
         ))}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

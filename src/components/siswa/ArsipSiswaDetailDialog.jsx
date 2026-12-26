@@ -161,7 +161,7 @@ export default function ArsipSiswaDetailDialog({
 
   return (
     <>
-      <Dialog open={true} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog open={!bundles} onOpenChange={(open) => { if (!open && !bundles) onClose(); }}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3">
