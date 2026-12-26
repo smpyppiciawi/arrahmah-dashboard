@@ -63,6 +63,18 @@
     "tahun_ajaran": {
       "type": "string",
       "description": "Tahun ajaran saat keluar"
+    },
+    "surat_pdf_uri": {
+      "type": "string",
+      "description": "URI file PDF final surat mutasi keluar yang sudah disetujui dan disimpan"
+    },
+    "surat_dibuat_at": {
+      "type": "string",
+      "description": "Timestamp ISO saat surat mutasi keluar final disimpan"
+    },
+    "surat_dibuat_oleh": {
+      "type": "string",
+      "description": "Nama pengguna yang menyimpan surat mutasi keluar final"
     }
   },
   "required": [

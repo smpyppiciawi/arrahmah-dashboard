@@ -4,11 +4,16 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Search, LogIn, Building2 } from "lucide-react";
+import { Search, LogIn, Building2, Printer, FilePlus } from "lucide-react";
 import { DataTable } from "@/components/ui/data-table";
+import { Button } from "@/components/ui/button";
+import SuratMutasiDialog from '@/components/surat/SuratMutasiDialog';
+import SuratArsipDialog from '@/components/surat/SuratArsipDialog';
 
 export default function SiswaMasukTab() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [suratGenerate, setSuratGenerate] = useState(null);
+  const [suratArsip, setSuratArsip] = useState(null);
 
   const { data: siswaMasukList = [], isLoading } = useQuery({
     queryKey: ['siswaMasuk'],
@@ -44,6 +49,36 @@ export default function SiswaMasukTab() {
       )
     },
     { key: 'tahun_ajaran', label: 'Tahun Ajaran', render: (row) => row.tahun_ajaran || '-' },
+    {
+      key: 'surat',
+      label: 'Surat Mutasi',
+      render: (row) => (
+        <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+          {row.surat_pdf_uri ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 px-2 text-xs text-rose-600 border-rose-200 hover:bg-rose-50"
+              onClick={() => setSuratArsip(row)}
+            >
+              <Printer className="w-3.5 h-3.5 mr-1" /> Cetak
+            </Button>
+          ) : (
+            <>
+              <span className="text-[11px] text-slate-400">Belum ada</span>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 text-xs text-rose-600 border-rose-200 hover:bg-rose-50"
+                onClick={() => setSuratGenerate(row)}
+              >
+                <FilePlus className="w-3.5 h-3.5 mr-1" /> Buat Surat
+              </Button>
+            </>
+          )}
+        </div>
+      ),
+    },
   ];
 
   return (
@@ -80,6 +115,33 @@ export default function SiswaMasukTab() {
           )}
         </CardContent>
       </Card>
+
+      {suratGenerate && (
+        <SuratMutasiDialog
+          jenis="masuk"
+          mutasi={suratGenerate}
+          onClose={() => setSuratGenerate(null)}
+          onSaved={(uri) => {
+            const row = suratGenerate;
+            setSuratGenerate(null);
+            setSuratArsip({ ...row, surat_pdf_uri: uri });
+          }}
+        />
+      )}
+
+      {suratArsip && (
+        <SuratArsipDialog
+          jenis="masuk"
+          nama={suratArsip.nama}
+          fileUri={suratArsip.surat_pdf_uri}
+          onClose={() => setSuratArsip(null)}
+          onRegenerate={() => {
+            const row = suratArsip;
+            setSuratArsip(null);
+            setSuratGenerate(row);
+          }}
+        />
+      )}
     </div>
   );
 }

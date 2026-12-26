@@ -11,12 +11,14 @@ import { collectBukuIndukData } from '@/lib/bukuIndukData';
 import { useActiveAcademicYear } from '@/context/ActiveAcademicYearContext';
 import BukuIndukPreviewDialog from '@/components/bukinduk/BukuIndukPreviewDialog';
 import SiswaFotoViewer from '@/components/siswa/SiswaFotoViewer';
+import SuratMutasiDialog from '@/components/surat/SuratMutasiDialog';
+import SuratArsipDialog from '@/components/surat/SuratArsipDialog';
 import { format as formatDateFns, parseISO } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import {
   User, UserCircle, MapPin, Home, Edit2, History, LogIn, LogOut, BookText,
   BookOpen, Wallet, Trophy, AlertTriangle, Stethoscope, TrendingDown,
-  Loader2,
+  Loader2, FileText,
 } from "lucide-react";
 
 const formatRupiah = (v) =>
@@ -75,6 +77,8 @@ export default function ArsipSiswaDetailDialog({
   const [gen, setGen] = useState(false);
   const [bundles, setBundles] = useState(null);
   const [showFoto, setShowFoto] = useState(false);
+  const [suratMode, setSuratMode] = useState(null); // 'generate' | 'arsip'
+  const [suratUri, setSuratUri] = useState(siswaKeluar?.surat_pdf_uri || '');
 
   const siswaId = siswa?.id;
   const nis = siswa?.nis || siswaKeluar?.nis;
@@ -258,6 +262,7 @@ export default function ArsipSiswaDetailDialog({
                   <h4 className="text-sm font-bold mb-3 flex items-center gap-2 text-orange-700"><LogOut className="w-4 h-4" /> Data Mutasi Keluar</h4>
                   <div className="grid grid-cols-2 gap-3">
                     <Field label="Kategori" value={kategoriLabel} />
+                    <Field label="Nomor Surat" value={siswaKeluar.nomor_surat} />
                     <Field label="Tanggal Keluar" value={formatTanggal(siswaKeluar.tanggal_keluar)} />
                     <Field label="Tahun Ajaran" value={siswaKeluar.tahun_ajaran} />
                     <Field label="Kelas Terakhir" value={siswaKeluar.nama_kelas} />
@@ -269,6 +274,17 @@ export default function ArsipSiswaDetailDialog({
                     )}
                     <div className="col-span-2">
                       <Field label="Alasan" value={siswaKeluar.alasan} />
+                    </div>
+                    <div className="col-span-2 flex items-center justify-between gap-2 pt-2 border-t border-orange-200/60">
+                      <Field
+                        label="Surat Mutasi Keluar"
+                        value={suratUri ? 'PDF final tersimpan' : 'Belum ada PDF tersimpan'}
+                      />
+                      {suratUri ? (
+                        <Button size="sm" variant="outline" className="h-7 text-xs text-rose-600 border-rose-200 hover:bg-rose-50" onClick={() => setSuratMode('arsip')}>
+                          <FileText className="w-3.5 h-3.5 mr-1" /> Lihat / Cetak
+                        </Button>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -472,6 +488,16 @@ export default function ArsipSiswaDetailDialog({
                   <LogIn className="w-4 h-4 mr-1.5" /> Kembali Masuk
                 </Button>
               )}
+              {siswaKeluar && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                  onClick={() => setSuratMode(suratUri ? 'arsip' : 'generate')}
+                >
+                  <FileText className="w-4 h-4 mr-1.5" /> {suratUri ? 'Surat Mutasi' : 'Buat Surat Mutasi'}
+                </Button>
+              )}
             </div>
             <Button size="sm" variant="outline" onClick={onClose}>Tutup</Button>
           </div>
@@ -486,6 +512,26 @@ export default function ArsipSiswaDetailDialog({
           bundles={bundles}
           defaultDownload="gabungan"
           onClose={() => setBundles(null)}
+        />
+      )}
+
+      {suratMode === 'generate' && siswaKeluar && (
+        <SuratMutasiDialog
+          jenis="keluar"
+          siswa={siswa}
+          mutasi={siswaKeluar}
+          onClose={() => setSuratMode(null)}
+          onSaved={(uri) => { setSuratUri(uri); setSuratMode('arsip'); }}
+        />
+      )}
+
+      {suratMode === 'arsip' && siswaKeluar && (suratUri || siswaKeluar.surat_pdf_uri) && (
+        <SuratArsipDialog
+          jenis="keluar"
+          nama={siswa.nama}
+          fileUri={suratUri || siswaKeluar.surat_pdf_uri}
+          onClose={() => setSuratMode(null)}
+          onRegenerate={() => setSuratMode('generate')}
         />
       )}
     </>
