@@ -1,0 +1,45 @@
+{
+  "name": "Absensi Otomatis Saat Libur",
+  "description": "Setiap hari pukul 05:00 (Asia/Jakarta) memeriksa Kalender Akademik. Bila hari ini Hari Libur Nasional atau Libur Sekolah, sistem otomatis mencatat absensi status Libur untuk seluruh siswa aktif di semua kelas tanpa perlu menekan Simpan Absensi per kelas. Record yang sudah ada tidak digandakan.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 5 * * *",
+      "one_time_date": null,
+      "timezone": "Asia/Jakarta",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "absensi_otomatis_saat_libur",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "catat_absensi_libur": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "absensiLiburOtomatis",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Catat absensi Libur otomatis",
+            "description": "Seluruh siswa aktif, hanya bila hari ini libur"
+          }
+        }
+      }
+    ]
+  }
+}

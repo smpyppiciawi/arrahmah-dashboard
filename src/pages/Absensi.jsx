@@ -75,7 +75,7 @@ export default function Absensi() {
               const data = rekapByDate[tanggal];
               const dateObj = new Date(tanggal);
               const isFriday = dateObj.getDay() === 5;
-              const tidakHadir = data.kehadiran.filter(a => a.status !== 'Hadir');
+              const tidakHadir = data.kehadiran.filter(a => a.status !== 'Hadir' && a.status !== 'Libur');
               const jumatTidakHadir = data.jumat.filter(a => a.status === 'Alfa');
               const hadirSekolahIds = data.kehadiran.filter(a => a.status === 'Hadir').map(a => a.siswa_id);
               const jumatAlfaIds = data.jumat.filter(a => a.status === 'Alfa').map(a => a.siswa_id);
@@ -93,7 +93,7 @@ export default function Absensi() {
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      <div className="bg-emerald-50 rounded-lg p-2 text-center"><p className="text-lg font-bold text-emerald-700">{data.kehadiran.filter(a => a.status === 'Hadir').length}</p><p className="text-xs text-emerald-600">Hadir</p></div>
+                      <div className="bg-emerald-50 rounded-lg p-2 text-center"><p className="text-lg font-bold text-emerald-700">{data.kehadiran.filter(a => a.status === 'Hadir' || a.status === 'Libur').length}</p><p className="text-xs text-emerald-600">Hadir</p></div>
                       <div className="bg-red-50 rounded-lg p-2 text-center"><p className="text-lg font-bold text-red-700">{tidakHadir.length}</p><p className="text-xs text-red-600">Tidak Hadir</p></div>
                       {isFriday && <div className="bg-indigo-50 rounded-lg p-2 text-center"><p className="text-lg font-bold text-indigo-700">{jumatTidakHadir.length}</p><p className="text-xs text-indigo-600">Tidak Jumat</p></div>}
                       {anomalies.length > 0 && <div className="bg-amber-50 rounded-lg p-2 text-center"><p className="text-lg font-bold text-amber-700">{anomalies.length}</p><p className="text-xs text-amber-600">Hadir≠Jumat</p></div>}
