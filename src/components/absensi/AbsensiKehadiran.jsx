@@ -17,6 +17,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import AbsensiSiswaCardList from "@/components/absensi/AbsensiSiswaCardList";
 import AbsensiStatusSheet from "@/components/absensi/AbsensiStatusSheet";
 import DatePickerHariEfektif, { normalizeHariEfektif } from "@/components/absensi/DatePickerHariEfektif";
+import KelasQuickPicker from "@/components/absensi/KelasQuickPicker";
 
 const STATUS_CONFIG = {
   'Hadir':     { icon: CheckCircle, active: 'bg-emerald-500 text-white shadow-sm shadow-emerald-200', inactive: 'bg-slate-100 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600' },
@@ -65,6 +66,32 @@ export default function AbsensiKehadiran() {
     queryFn: () => selectedKelas ? base44.entities.Absensi.filter({ tanggal: selectedDate, kelas_id: selectedKelas }) : [],
     enabled: !!selectedKelas,
   });
+  // Data ringkas seluruh siswa aktif + absensi tanggal terpilih (semua kelas)
+  // → dipakai tombol pilih cepat kelas untuk menandai kelas yang absensinya sudah lengkap
+  const { data: siswaAktifSemua = [] } = useQuery({
+    queryKey: ['siswa-aktif-ringkas'],
+    queryFn: () => base44.entities.Siswa.filter({ status: 'Aktif' }),
+    staleTime: 60000,
+  });
+  const { data: absensiTanggal = [] } = useQuery({
+    queryKey: ['absensi', 'tanggal', selectedDate],
+    queryFn: () => base44.entities.Absensi.filter({ tanggal: selectedDate }),
+    staleTime: 30000,
+  });
+  const kelasSelesaiMap = useMemo(() => {
+    const siswaPerKelas = {};
+    siswaAktifSemua.forEach(s => {
+      if (!s.kelas_id) return;
+      (siswaPerKelas[s.kelas_id] = siswaPerKelas[s.kelas_id] || []).push(s.id);
+    });
+    const sudah = new Set(absensiTanggal.filter(a => a.jenis_absensi !== 'Jumat').map(a => a.siswa_id));
+    const map = {};
+    Object.entries(siswaPerKelas).forEach(([kelasId, ids]) => {
+      map[kelasId] = ids.length > 0 && ids.every(id => sudah.has(id));
+    });
+    return map;
+  }, [siswaAktifSemua, absensiTanggal]);
+
   const { data: jadwalList = [] } = useQuery({
     queryKey: ['jadwal-pelajaran', selectedKelas],
     queryFn: () => selectedKelas ? base44.entities.JadwalPelajaran.filter({ kelas_id: selectedKelas }) : [],
@@ -334,6 +361,12 @@ export default function AbsensiKehadiran() {
             <div className="flex-1"><Label className="text-xs text-slate-500 font-medium mb-1 block">Kelas</Label><Select value={selectedKelas} onValueChange={setSelectedKelas}><SelectTrigger className="h-9"><SelectValue placeholder="Pilih Kelas..." /></SelectTrigger><SelectContent>{availableKelas.map(k => <SelectItem key={k.id} value={k.id}>{k.nama_kelas}</SelectItem>)}</SelectContent></Select></div>
             {canEdit && (<div className="flex-1"><Label className="text-xs text-slate-500 font-medium mb-1 block">Set Jam Masuk (semua)</Label><div className="flex gap-2"><Select value={bulkJamMasuk || undefined} onValueChange={setBulkJamMasuk}><SelectTrigger className="h-9 flex-1"><SelectValue placeholder="Pilih Jam..." /></SelectTrigger><SelectContent>{todayJadwal.length === 0 ? <SelectItem value="none" disabled>Tidak ada jadwal</SelectItem> : todayJadwal.map(j => <SelectItem key={j.id} value={j.jam_mulai || ''}>Jam {j.jam_ke} ({j.jam_mulai} - {j.jam_selesai})</SelectItem>)}</SelectContent></Select><Button variant="outline" onClick={handleBulkJamMasuk} disabled={!selectedKelas || !bulkJamMasuk} className="h-9 gap-1 text-xs"><Clock className="w-3.5 h-3.5" /> Set</Button></div></div>)}
           </div>
+          <KelasQuickPicker
+            kelasList={availableKelas}
+            value={selectedKelas}
+            onChange={setSelectedKelas}
+            selesaiMap={kelasSelesaiMap}
+          />
         </CardContent>
       </Card>
 

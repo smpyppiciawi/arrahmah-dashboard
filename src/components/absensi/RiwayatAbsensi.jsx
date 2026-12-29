@@ -2,40 +2,25 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Users, UserCheck, BarChart2, Search, Lock, CalendarDays } from "lucide-react";
-import { format } from 'date-fns';
-import { id as idLocale } from 'date-fns/locale';
-
-const STATUS_BADGE = {
-  'Hadir':     'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'Sakit':     'bg-amber-50 text-amber-700 border-amber-200',
-  'Izin':      'bg-blue-50 text-blue-700 border-blue-200',
-  'Alfa':      'bg-red-50 text-red-700 border-red-200',
-  'Terlambat': 'bg-orange-50 text-orange-700 border-orange-200',
-};
+import { Users, BarChart2, Lock, CalendarDays, ChevronRight } from "lucide-react";
+import RiwayatSiswaDialog from "@/components/absensi/RiwayatSiswaDialog";
 
 const LABEL_CLS = 'text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-1 block';
 
 export default function RiwayatAbsensi() {
   const [currentUser, setCurrentUser] = useState(null);
-  const [viewMode, setViewMode] = useState('kelas');
   const [selectedKelas, setSelectedKelas] = useState('');
-  const [filterKelasForSiswa, setFilterKelasForSiswa] = useState('');
-  const [selectedSiswa, setSelectedSiswa] = useState('');
-  const [searchSiswa, setSearchSiswa] = useState('');
   const [bulanFilter, setBulanFilter] = useState(String(new Date().getMonth() + 1).padStart(2, '0'));
   const [tahunFilter, setTahunFilter] = useState(String(new Date().getFullYear()));
+  const [detailSiswa, setDetailSiswa] = useState(null); // { siswa, nomor }
 
   useEffect(() => {
     base44.auth.me().then(setCurrentUser).catch(console.error);
   }, []);
 
   const userRole = currentUser?.role || 'guru';
-  const canViewPerSiswa = ['admin', 'operator', 'tu', 'kepsek'].includes(userRole);
   const isGuru = userRole === 'guru';
 
   const { data: kelasList = [] } = useQuery({
@@ -89,7 +74,6 @@ export default function RiwayatAbsensi() {
     { val: '11', label: 'November' },{ val: '12', label: 'Desember' },
   ];
 
-  // ---- Mode Per Kelas ----
   const absensiKelas = useMemo(() => {
     if (!selectedKelas) return [];
     return absensiAll.filter(a => a.kelas_id === selectedKelas);
@@ -121,31 +105,6 @@ export default function RiwayatAbsensi() {
     total: absensiKelas.length,
   }), [absensiKelas]);
 
-  // ---- Mode Per Siswa ----
-  const filteredSiswaList = useMemo(() => {
-    const base = filterKelasForSiswa
-      ? siswaList.filter(s => s.kelas_id === filterKelasForSiswa)
-      : siswaList;
-    return base
-      .filter(s => s.nama.toLowerCase().includes(searchSiswa.toLowerCase()) || s.nis?.includes(searchSiswa))
-      .sort((a, b) => a.nama.localeCompare(b.nama))
-      .slice(0, 50);
-  }, [siswaList, filterKelasForSiswa, searchSiswa]);
-
-  const absensiSiswa = useMemo(() => {
-    if (!selectedSiswa) return [];
-    return absensiAll.filter(a => a.siswa_id === selectedSiswa).sort((a, b) => a.tanggal > b.tanggal ? -1 : 1);
-  }, [absensiAll, selectedSiswa]);
-
-  const siswaStats = useMemo(() => ({
-    hadir: absensiSiswa.filter(a => a.status === 'Hadir').length,
-    sakit: absensiSiswa.filter(a => a.status === 'Sakit').length,
-    izin: absensiSiswa.filter(a => a.status === 'Izin').length,
-    alfa: absensiSiswa.filter(a => a.status === 'Alfa').length,
-    terlambat: absensiSiswa.filter(a => a.status === 'Terlambat').length,
-    total: absensiSiswa.length,
-  }), [absensiSiswa]);
-
   const StatCards = ({ stats }) => (
     <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-4">
       {[
@@ -173,36 +132,20 @@ export default function RiwayatAbsensi() {
     </span>
   );
 
+  const kelasLabel = kelasList.find(k => k.id === selectedKelas)?.nama_kelas || '';
+
   return (
     <div className="space-y-4">
       {/* Panel Filter */}
       <Card className="border-0 shadow-sm">
         <CardContent className="p-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 mb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <CalendarDays className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-800 leading-tight">Riwayat Absensi</p>
-                <p className="text-[11px] text-slate-400 truncate">Pilih periode & kelas untuk melihat rekap kehadiran</p>
-              </div>
+          <div className="flex items-center gap-2.5 pb-3 mb-3 border-b border-slate-100 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <CalendarDays className="w-4 h-4" />
             </div>
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 gap-1 self-start sm:self-auto shrink-0">
-              <button
-                onClick={() => setViewMode('kelas')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${viewMode === 'kelas' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}`}
-              >
-                <Users className="w-3.5 h-3.5" /> Per Kelas
-              </button>
-              {canViewPerSiswa && (
-                <button
-                  onClick={() => setViewMode('siswa')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${viewMode === 'siswa' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}`}
-                >
-                  <UserCheck className="w-3.5 h-3.5" /> Per Siswa
-                </button>
-              )}
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-slate-800 leading-tight">Riwayat Absensi</p>
+              <p className="text-[11px] text-slate-400 truncate">Pilih periode & kelas untuk melihat rekap kehadiran</p>
             </div>
           </div>
 
@@ -222,78 +165,40 @@ export default function RiwayatAbsensi() {
               </Select>
             </div>
 
-            {viewMode === 'kelas' && (
-              <div className="col-span-2 lg:col-span-8">
-                <span className={LABEL_CLS}>Kelas</span>
-                {isGuru ? (
-                  waliKelas ? (
-                    <div className="flex items-center gap-2 h-9 px-3 bg-slate-50 rounded-lg border border-slate-200">
-                      <Lock className="w-3.5 h-3.5 text-slate-400" />
-                      <span className="text-sm font-medium text-slate-700">{waliKelas.nama_kelas}</span>
-                      <Badge className="ml-auto bg-blue-50 text-blue-600 text-xs">Wali Kelas</Badge>
-                    </div>
-                  ) : (
-                    <div className="h-9 flex items-center px-3 text-xs text-slate-400 italic">Anda tidak terdaftar sebagai wali kelas</div>
-                  )
+            <div className="col-span-2 lg:col-span-8">
+              <span className={LABEL_CLS}>Kelas</span>
+              {isGuru ? (
+                waliKelas ? (
+                  <div className="flex items-center gap-2 h-9 px-3 bg-slate-50 rounded-lg border border-slate-200">
+                    <Lock className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="text-sm font-medium text-slate-700">{waliKelas.nama_kelas}</span>
+                    <Badge className="ml-auto bg-blue-50 text-blue-600 text-xs">Wali Kelas</Badge>
+                  </div>
                 ) : (
-                  <Select value={selectedKelas} onValueChange={setSelectedKelas}>
-                    <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Pilih Kelas..." /></SelectTrigger>
-                    <SelectContent>{kelasList.map(k => <SelectItem key={k.id} value={k.id}>{k.nama_kelas}</SelectItem>)}</SelectContent>
-                  </Select>
-                )}
-              </div>
-            )}
-
-            {viewMode === 'siswa' && canViewPerSiswa && (
-              <>
-                <div className="col-span-2 lg:col-span-3">
-                  <span className={LABEL_CLS}>Filter Kelas</span>
-                  <Select value={filterKelasForSiswa} onValueChange={(v) => { setFilterKelasForSiswa(v === 'all' ? '' : v); setSelectedSiswa(''); }}>
-                    <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Semua Kelas" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Semua Kelas</SelectItem>
-                      {kelasList.map(k => <SelectItem key={k.id} value={k.id}>{k.nama_kelas}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="col-span-2 lg:col-span-5">
-                  <span className={LABEL_CLS}>Cari &amp; Pilih Siswa</span>
-                  <Select value={selectedSiswa} onValueChange={setSelectedSiswa}>
-                    <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Pilih Siswa..." /></SelectTrigger>
-                    <SelectContent>
-                      <div className="px-2 py-1.5">
-                        <div className="relative">
-                          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                          <input
-                            className="w-full pl-7 pr-2 py-1 text-xs border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-400"
-                            placeholder="Cari nama / NIS..."
-                            value={searchSiswa}
-                            onChange={(e) => setSearchSiswa(e.target.value)}
-                          />
-                        </div>
-                      </div>
-                      {filteredSiswaList.map(s => (
-                        <SelectItem key={s.id} value={s.id}>
-                          {s.nama} — <span className="text-slate-400">{s.nama_kelas}</span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </>
-            )}
+                  <div className="h-9 flex items-center px-3 text-xs text-slate-400 italic">Anda tidak terdaftar sebagai wali kelas</div>
+                )
+              ) : (
+                <Select value={selectedKelas} onValueChange={setSelectedKelas}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Pilih Kelas..." /></SelectTrigger>
+                  <SelectContent>{kelasList.map(k => <SelectItem key={k.id} value={k.id}>{k.nama_kelas}</SelectItem>)}</SelectContent>
+                </Select>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
 
       {/* ---- KELAS VIEW ---- */}
-      {viewMode === 'kelas' && selectedKelas && (
+      {selectedKelas && (
         <Card className="border-0 shadow-sm">
           <CardHeader className="pb-2 pt-4 px-4">
-            <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+            <CardTitle className="text-sm font-semibold text-slate-700 flex flex-wrap items-center gap-2">
               <BarChart2 className="w-4 h-4 text-emerald-500" />
-              Rekap Kelas — {kelasList.find(k => k.id === selectedKelas)?.nama_kelas} &nbsp;·&nbsp;
+              Rekap Kelas — {kelasLabel} &nbsp;·&nbsp;
               {bulanOptions.find(b => b.val === bulanFilter)?.label} {tahunFilter}
+              <span className="ml-auto text-[11px] font-normal text-slate-400 inline-flex items-center gap-1">
+                Klik nama siswa untuk detail &amp; cetak <ChevronRight className="w-3 h-3" />
+              </span>
             </CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4">
@@ -320,10 +225,14 @@ export default function RiwayatAbsensi() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {siswaKelasRekap.map((s) => {
+                      {siswaKelasRekap.map((s, idx) => {
                         const pct = pctHadir(s);
                         return (
-                          <tr key={s.id} className="hover:bg-slate-50 transition-colors">
+                          <tr
+                            key={s.id}
+                            onClick={() => setDetailSiswa({ siswa: s, nomor: idx + 1 })}
+                            className="hover:bg-emerald-50/50 transition-colors cursor-pointer"
+                          >
                             <td className="px-3 py-2 min-w-0">
                               <p className="font-medium text-slate-800 truncate">{s.nama}</p>
                               <p className="text-[10px] text-slate-400 font-mono">{s.nis}</p>
@@ -339,6 +248,7 @@ export default function RiwayatAbsensi() {
                                   <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${pct}%` }} />
                                 </div>
                                 <span className={`text-xs font-semibold tabular-nums ${pctColor(pct)}`}>{pct}%</span>
+                                <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
                               </div>
                             </td>
                           </tr>
@@ -350,10 +260,15 @@ export default function RiwayatAbsensi() {
 
                 {/* Mobile: kartu ringkas, semua data terlihat tanpa geser */}
                 <div className="md:hidden space-y-2">
-                  {siswaKelasRekap.map((s) => {
+                  {siswaKelasRekap.map((s, idx) => {
                     const pct = pctHadir(s);
                     return (
-                      <div key={s.id} className="rounded-xl border border-slate-100 p-3">
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setDetailSiswa({ siswa: s, nomor: idx + 1 })}
+                        className="w-full text-left rounded-xl border border-slate-100 p-3 active:bg-slate-50"
+                      >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="font-medium text-sm text-slate-800 truncate">{s.nama}</p>
@@ -368,7 +283,7 @@ export default function RiwayatAbsensi() {
                           {chip('A', s.alfa, 'bg-red-50 border-red-200 text-red-700')}
                           {chip('T', s.terlambat, 'bg-orange-50 border-orange-200 text-orange-700')}
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -378,7 +293,7 @@ export default function RiwayatAbsensi() {
         </Card>
       )}
 
-      {viewMode === 'kelas' && !selectedKelas && !isGuru && (
+      {!selectedKelas && !isGuru && (
         <Card className="border-0 shadow-sm">
           <CardContent className="p-14 text-center text-slate-400">
             <Users className="w-10 h-10 mx-auto mb-3 opacity-30" />
@@ -387,7 +302,7 @@ export default function RiwayatAbsensi() {
         </Card>
       )}
 
-      {viewMode === 'kelas' && isGuru && !waliKelas && (
+      {isGuru && !waliKelas && (
         <Card className="border-0 shadow-sm">
           <CardContent className="p-14 text-center text-slate-400">
             <Lock className="w-10 h-10 mx-auto mb-3 opacity-30" />
@@ -397,62 +312,15 @@ export default function RiwayatAbsensi() {
         </Card>
       )}
 
-      {/* ---- SISWA VIEW ---- */}
-      {viewMode === 'siswa' && canViewPerSiswa && selectedSiswa && (
-        <Card className="border-0 shadow-sm">
-          <CardHeader className="pb-2 pt-4 px-4">
-            <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-blue-500" />
-              Riwayat — {siswaList.find(s => s.id === selectedSiswa)?.nama} &nbsp;·&nbsp;
-              {bulanOptions.find(b => b.val === bulanFilter)?.label} {tahunFilter}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="px-4 pb-4">
-            <StatCards stats={siswaStats} />
-            <div className="rounded-xl border border-slate-100 overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-slate-50">
-                    <TableHead className="text-xs">Tanggal</TableHead>
-                    <TableHead className="text-xs">Status</TableHead>
-                    <TableHead className="text-xs">Jam Masuk</TableHead>
-                    <TableHead className="text-xs">Keterangan</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isLoading ? (
-                    <TableRow><TableCell colSpan={4} className="text-center py-10 text-slate-400 text-sm">Memuat data...</TableCell></TableRow>
-                  ) : absensiSiswa.length === 0 ? (
-                    <TableRow><TableCell colSpan={4} className="text-center py-10 text-slate-400 text-sm">Tidak ada data absensi di bulan ini</TableCell></TableRow>
-                  ) : absensiSiswa.map(a => (
-                    <TableRow key={a.id} className="hover:bg-slate-50 transition-colors">
-                      <TableCell className="text-xs font-medium text-slate-700">
-                        {format(new Date(a.tanggal), 'dd MMM yyyy', { locale: idLocale })}
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={`text-xs border ${STATUS_BADGE[a.status] || 'bg-slate-50 text-slate-600'}`}>
-                          {a.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-slate-500">{a.jam_masuk || '—'}</TableCell>
-                      <TableCell className="text-xs text-slate-500">{a.keterangan || '—'}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {viewMode === 'siswa' && canViewPerSiswa && !selectedSiswa && (
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-14 text-center text-slate-400">
-            <UserCheck className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="text-sm">Pilih siswa untuk melihat riwayat absensi</p>
-          </CardContent>
-        </Card>
-      )}
+      <RiwayatSiswaDialog
+        open={!!detailSiswa}
+        onOpenChange={(v) => !v && setDetailSiswa(null)}
+        siswa={detailSiswa?.siswa}
+        nomor={detailSiswa?.nomor}
+        kelasLabel={kelasLabel}
+        bulanFilter={bulanFilter}
+        tahunFilter={tahunFilter}
+      />
     </div>
   );
 }
