@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Users, AlertTriangle, CalendarDays, History, CheckCircle, UserX } from "lucide-react";
+import { Calendar, Users, AlertTriangle, CalendarDays, History, CheckCircle, UserX, Sun } from "lucide-react";
 import AbsensiKehadiran from '@/components/absensi/AbsensiKehadiran';
 import AbsensiJumat from '@/components/absensi/AbsensiJumat';
 import RiwayatAbsensi from '@/components/absensi/RiwayatAbsensi';
@@ -93,7 +93,15 @@ export default function Absensi() {
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      <div className="bg-emerald-50 rounded-lg p-2 text-center"><p className="text-lg font-bold text-emerald-700">{data.kehadiran.filter(a => a.status === 'Hadir' || a.status === 'Libur').length}</p><p className="text-xs text-emerald-600">Hadir</p></div>
+                      <div className="bg-emerald-50 rounded-lg p-2 text-center">
+                        <p className="text-lg font-bold text-emerald-700">{data.kehadiran.filter(a => a.status === 'Hadir' || a.status === 'Libur').length}</p>
+                        <p className="text-xs text-emerald-600">Hadir</p>
+                        {data.kehadiran.some(a => a.status === 'Libur') && (
+                          <p className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                            <Sun className="w-3 h-3" /> termasuk {data.kehadiran.filter(a => a.status === 'Libur').length} libur
+                          </p>
+                        )}
+                      </div>
                       <div className="bg-red-50 rounded-lg p-2 text-center"><p className="text-lg font-bold text-red-700">{tidakHadir.length}</p><p className="text-xs text-red-600">Tidak Hadir</p></div>
                       {isFriday && <div className="bg-indigo-50 rounded-lg p-2 text-center"><p className="text-lg font-bold text-indigo-700">{jumatTidakHadir.length}</p><p className="text-xs text-indigo-600">Tidak Jumat</p></div>}
                       {anomalies.length > 0 && <div className="bg-amber-50 rounded-lg p-2 text-center"><p className="text-lg font-bold text-amber-700">{anomalies.length}</p><p className="text-xs text-amber-600">Hadir≠Jumat</p></div>}

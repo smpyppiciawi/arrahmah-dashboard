@@ -16,6 +16,7 @@ import { useOfflineAbsensi } from '@/hooks/useOfflineAbsensi';
 import { useIsMobile } from "@/hooks/use-mobile";
 import AbsensiSiswaCardList from "@/components/absensi/AbsensiSiswaCardList";
 import AbsensiStatusSheet from "@/components/absensi/AbsensiStatusSheet";
+import DatePickerHariEfektif, { normalizeHariEfektif } from "@/components/absensi/DatePickerHariEfektif";
 
 const STATUS_CONFIG = {
   'Hadir':     { icon: CheckCircle, active: 'bg-emerald-500 text-white shadow-sm shadow-emerald-200', inactive: 'bg-slate-100 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600' },
@@ -26,7 +27,7 @@ const STATUS_CONFIG = {
 };
 
 export default function AbsensiKehadiran() {
-  const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [selectedDate, setSelectedDate] = useState(() => normalizeHariEfektif(format(new Date(), 'yyyy-MM-dd')));
   const [selectedKelas, setSelectedKelas] = useState('');
   const [absensiData, setAbsensiData] = useState({});
   const [savedSnapshot, setSavedSnapshot] = useState({});
@@ -329,7 +330,7 @@ export default function AbsensiKehadiran() {
       <Card className="border-0 shadow-sm">
         <CardContent className="p-4">
           <div className="flex flex-col md:flex-row gap-3">
-            <div className="flex-1"><Label className="text-xs text-slate-500 font-medium mb-1 block">Tanggal</Label><Input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="h-9" /></div>
+            <div className="flex-1"><Label className="text-xs text-slate-500 font-medium mb-1 block">Tanggal</Label><DatePickerHariEfektif value={selectedDate} onChange={setSelectedDate} /></div>
             <div className="flex-1"><Label className="text-xs text-slate-500 font-medium mb-1 block">Kelas</Label><Select value={selectedKelas} onValueChange={setSelectedKelas}><SelectTrigger className="h-9"><SelectValue placeholder="Pilih Kelas..." /></SelectTrigger><SelectContent>{availableKelas.map(k => <SelectItem key={k.id} value={k.id}>{k.nama_kelas}</SelectItem>)}</SelectContent></Select></div>
             {canEdit && (<div className="flex-1"><Label className="text-xs text-slate-500 font-medium mb-1 block">Set Jam Masuk (semua)</Label><div className="flex gap-2"><Select value={bulkJamMasuk || undefined} onValueChange={setBulkJamMasuk}><SelectTrigger className="h-9 flex-1"><SelectValue placeholder="Pilih Jam..." /></SelectTrigger><SelectContent>{todayJadwal.length === 0 ? <SelectItem value="none" disabled>Tidak ada jadwal</SelectItem> : todayJadwal.map(j => <SelectItem key={j.id} value={j.jam_mulai || ''}>Jam {j.jam_ke} ({j.jam_mulai} - {j.jam_selesai})</SelectItem>)}</SelectContent></Select><Button variant="outline" onClick={handleBulkJamMasuk} disabled={!selectedKelas || !bulkJamMasuk} className="h-9 gap-1 text-xs"><Clock className="w-3.5 h-3.5" /> Set</Button></div></div>)}
           </div>

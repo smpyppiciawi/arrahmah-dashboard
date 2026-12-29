@@ -33,10 +33,26 @@
             "function_name": "absensiLiburOtomatis",
             "args": {}
           },
-          "then": "end",
+          "then": "catat_libur_lampau",
           "x-base44": {
             "title": "Catat absensi Libur otomatis",
             "description": "Seluruh siswa aktif, hanya bila hari ini libur"
+          }
+        }
+      },
+      {
+        "catat_libur_lampau": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "absensiLiburOtomatis",
+            "args": {
+              "mode": "historis"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Lengkapi absensi Libur tanggal lampau",
+            "description": "Tanggal libur yang sudah lewat pada tahun ajaran aktif, tanpa menggandakan record"
           }
         }
       }

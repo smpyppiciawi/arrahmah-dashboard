@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, Calendar, ChevronDown, ChevronUp, Activity, BellRing, BellOff, ShieldCheck, ClipboardCheck, BookUser, ClipboardList, CalendarDays } from "lucide-react";
+import { Users, Calendar, ChevronDown, ChevronUp, Activity, BellRing, BellOff, ShieldCheck, ClipboardCheck, BookUser, ClipboardList, CalendarDays, Sun } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -61,7 +61,9 @@ export default function Dashboard() {
     const kelasAbsensi = absensiList.filter(a => a.kelas_id === kelas.id);
     return {
       kelas: kelas.nama_kelas,
-      hadir: kelasAbsensi.filter(a => a.status === 'Hadir').length,
+      // Libur dihitung sebagai Hadir (kehadiran karena hari libur)
+      hadir: kelasAbsensi.filter(a => a.status === 'Hadir' || a.status === 'Libur').length,
+      libur: kelasAbsensi.filter(a => a.status === 'Libur').length,
       sakit: kelasAbsensi.filter(a => a.status === 'Sakit').length,
       izin: kelasAbsensi.filter(a => a.status === 'Izin').length,
       alfa: kelasAbsensi.filter(a => a.status === 'Alfa').length,
@@ -239,7 +241,7 @@ export default function Dashboard() {
                 <PiketInfo dateFilter={dateFilter} />
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
                   {[
-                    { label: 'Hadir', val: attendanceSummary.reduce((s, i) => s + i.hadir, 0), color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+                    { label: 'Hadir', val: attendanceSummary.reduce((s, i) => s + i.hadir, 0), libur: attendanceSummary.reduce((s, i) => s + i.libur, 0), color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
                     { label: 'Sakit', val: attendanceSummary.reduce((s, i) => s + i.sakit, 0), color: 'bg-blue-50 text-blue-700 border-blue-200' },
                     { label: 'Izin', val: attendanceSummary.reduce((s, i) => s + i.izin, 0), color: 'bg-amber-50 text-amber-700 border-amber-200' },
                     { label: 'Alfa', val: attendanceSummary.reduce((s, i) => s + i.alfa, 0), color: 'bg-red-50 text-red-700 border-red-200' },
@@ -248,6 +250,11 @@ export default function Dashboard() {
                     <div key={stat.label} className={`rounded-xl border p-3 text-center ${stat.color}`}>
                       <p className="text-xl font-bold">{stat.val}</p>
                       <p className="text-xs font-medium mt-0.5">{stat.label}</p>
+                      {stat.libur > 0 && (
+                        <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                          <Sun className="w-3 h-3" /> termasuk {stat.libur} libur
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -265,7 +272,16 @@ export default function Dashboard() {
                       {attendanceSummary.slice(0, attendanceLimit === 'all' ? undefined : parseInt(attendanceLimit)).map(item => (
                         <TableRow key={item.kelas} className="hover:bg-slate-50 transition-colors">
                           <TableCell className="font-semibold text-sm">{item.kelas}</TableCell>
-                          <TableCell><Badge className="bg-emerald-50 text-emerald-700 border-0 text-xs">{item.hadir}</Badge></TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1 flex-wrap">
+                              <Badge className="bg-emerald-50 text-emerald-700 border-0 text-xs">{item.hadir}</Badge>
+                              {item.libur > 0 && (
+                                <Badge className="bg-indigo-50 text-indigo-700 border-0 text-xs gap-1" title="Termasuk kehadiran karena hari libur">
+                                  <Sun className="w-3 h-3" />{item.libur} libur
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
                           <TableCell><Badge className="bg-blue-50 text-blue-700 border-0 text-xs">{item.sakit}</Badge></TableCell>
                           <TableCell><Badge className="bg-amber-50 text-amber-700 border-0 text-xs">{item.izin}</Badge></TableCell>
                           <TableCell><Badge className="bg-red-50 text-red-700 border-0 text-xs">{item.alfa}</Badge></TableCell>
